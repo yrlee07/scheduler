@@ -3237,3 +3237,10 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #viewSwitch button[data-view="fourDay"] { display: inline-flex !important; justify-content: center; }
   .fc-threeDay-view .fc-col-header-cell-cushion { font-size: 12px; white-space: nowrap; }
 }
+@media (max-width: 760px) {
+  /* phone 주 view: each day's header = weekday over the date */
+  .fc-threeWeek-view .fc-col-header-cell-cushion { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; line-height: 1.2; }
+  .fc-threeWeek-view .wk-d { font-size: 11.5px; font-weight: 500; }
+  .fc-threeWeek-view .wk-n { font-size: 15px; font-weight: 700; }
+  .fc-threeWeek-view .fc-day-today .wk-n { background: var(--accent); color: #fff; border-radius: 999px; min-width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+}

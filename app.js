@@ -759,9 +759,9 @@ const phoneView = (v) => (isPhone()
   ? ({ dayGridMonth: "threeWeek", timeGridWeek: "threeDay", fourDay: "threeDay", agenda: "phoneList" }[v] || v)
   : ({ threeWeek: "dayGridMonth", threeDay: "fourDay", phoneList: "agenda" }[v] || v));
 const baseView = (t) => ({ threeWeek: "dayGridMonth", threeDay: "fourDay", phoneList: "agenda" }[t] || t);
-// the phone names two of the view buttons differently: 월 → 3주, 4일 → 3일 (a time grid of at most three days)
+// the phone names two of the view buttons differently: 월 → 주 (one week of day boxes), 4일 → 3일 (a time grid of at most three days)
 function labelViews() {
-  document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "3주" : "월";
+  document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "주" : "월";
   const d = document.querySelector('#viewSwitch [data-view="fourDay"]');
   d.textContent = isPhone() ? "3일" : "4일";
   d.title = isPhone() ? "3일 · 오늘부터 사흘" : "4일 (4) · 오늘은 두 번째 칸";
@@ -925,7 +925,7 @@ function buildCalendar() {
       // "목록": four week rows (Sun–Sat) with every event of each day, one week per step
       agenda: { type: "dayGrid", duration: { weeks: 4 }, dateIncrement: { weeks: 1 }, dayMaxEvents: false, fixedWeekCount: false },
       // phone: three week rows from this week, one week per step
-      threeWeek: { type: "dayGrid", duration: { weeks: 3 }, dateIncrement: { weeks: 1 }, dayMaxEvents: true },
+      threeWeek: { type: "dayGrid", duration: { weeks: 1 }, dateIncrement: { weeks: 1 }, dayMaxEvents: true, dayHeaderContent: (a) => ({ html: `<span class="wk-d">${"일월화수목금토"[a.date.getDay()]}</span><b class="wk-n">${a.date.getDate()}</b>` }) }, // the phone's "주": one week of day boxes (the name is from when it showed three)
       threeDay: { type: "timeGrid", duration: { days: 3 }, dateIncrement: { days: 3 }, dayHeaderFormat: { month: "numeric", day: "numeric", weekday: "short" }, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
       phoneList: { type: "list", duration: { days: 14 }, dateAlignment: "day", dateIncrement: { weeks: 1 }, listDayFormat: { month: "numeric", day: "numeric", weekday: "short" }, listDaySideFormat: false, noEventsContent: "이 기간에는 일정이 없어요" },
     },
