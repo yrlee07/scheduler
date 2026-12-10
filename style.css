@@ -3619,3 +3619,93 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 .jump-card:hover .jc-go, .jump-card:focus-visible .jc-go { color: var(--accent); transform: translateX(2px); }
 .jump-card:active { transform: scale(.98); }
 @media (max-width: 760px) { .ed-jump-row { grid-template-columns: 1fr; } }
+
+/* 일기 mini calendar: [number] / main emotion dot in the middle / 컨디션 stars at the bottom, all centered */
+.mini-grid .d.dcell { height: 44px !important; line-height: normal !important; display: grid !important; grid-template-rows: 20px 10px 12px; justify-items: center; align-items: center; padding: 2px 0 0 !important; border-radius: 9px; }
+.mini-grid .d.dcell .dc-n { font-size: 13px; line-height: 20px; }
+.mini-grid .d.dcell .dc-mood { width: 7px; height: 7px; border-radius: 50%; background: var(--mc, transparent); }
+.mini-grid .d.dcell .dc-cond { font-size: 8.5px; line-height: 12px; letter-spacing: -1px; color: #f0b44b; white-space: nowrap; }
+.mini-grid .d.dcell.jsel .dc-cond { color: #fff; }
+.mini-grid .d.dcell.jsel .dc-mood { box-shadow: 0 0 0 1.5px #fff; }
+.mini-grid .d.dcell.out .dc-mood, .mini-grid .d.dcell.out .dc-cond { opacity: .45; }
+
+/* to-do add row: project and 마감일 sit exactly over the list's project and date columns, whatever the name */
+@media (min-width: 761px) {
+  #page-projects form.todo-add { column-gap: 10px !important; gap: 10px !important; }
+  #page-projects form.todo-add > .proj-pick { flex: 0 0 132px !important; width: 132px !important; min-width: 0 !important; max-width: 132px !important; box-sizing: border-box; }
+  #page-projects form.todo-add > .proj-pick .dd-label, #page-projects form.todo-add > .proj-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  #page-projects form.todo-add > .ta-due { flex: 0 0 128px !important; width: 128px !important; display: flex; }
+  #page-projects form.todo-add > .ta-due > * { width: 100% !important; justify-content: center; box-sizing: border-box; }
+  #page-projects form.todo-add > .form-save { flex: 0 0 86px !important; width: 86px !important; margin: 0 !important; }
+}
+@media (min-width: 761px) { #page-projects form.todo-add > .proj-pick { position: relative; left: 2px; } }
+
+/* ===== phone input sheet: one title box on top, then 「이름 · 값 ›」 rows, full-width 저장 ===== */
+.ph-addrow, .js-quick { display: none; }
+@media (max-width: 760px) {
+  .ph-addrow { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; margin: 0 0 10px; padding: 0 14px; border: 1.5px dashed var(--line); border-radius: 12px; background: none; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; box-sizing: border-box; }
+  .ph-addrow b { color: var(--accent); font-size: 18px; font-weight: 700; }
+  .ph-addrow:active { background: var(--panel); }
+
+  .ph-add-head { flex-wrap: wrap; row-gap: 12px; }
+  .ph-add-head .ph-kind { order: 3; flex: 1 1 100% !important; width: 100%; display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; height: 42px; box-sizing: border-box; }
+  .ph-add-head .ph-kind.hidden { display: none !important; }
+  .ph-add-head .ph-kind button { font-size: 14px; font-weight: 700; }
+
+  .ph-add-body form { display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 10px !important; padding: 0 !important; border: 0 !important; background: none !important; height: auto !important; }
+  .ph-add-body form > .plus { display: none !important; }
+  /* the title box */
+  .ph-add-body form > .ta-input, .ph-add-body form .js-input { order: 1; flex: none !important; width: 100% !important; height: 54px !important; box-sizing: border-box; padding: 0 14px !important; border: 1.5px solid var(--accent) !important; border-radius: 12px !important; background: var(--panel) !important; font-size: 16px !important; color: var(--text); margin: 0 !important; }
+  /* rows: 이름 · 값 › */
+  .ph-add-body form > .dd, .ph-add-body form .js-opts > .dd, .ph-add-body form > .ta-due {
+    order: 5; flex: none !important; width: 100% !important; max-width: none !important; min-width: 0 !important; height: 50px !important; box-sizing: border-box;
+    display: flex !important; align-items: center !important; gap: 8px; padding: 0 14px !important; margin: 0 !important; position: static !important; left: auto !important;
+    border: 1px solid var(--line) !important; border-radius: 12px !important; background: var(--panel) !important; box-shadow: none !important; font-size: 14px !important; color: var(--text) !important; text-align: left; }
+  .ph-add-body form .dd::before, .ph-add-body form > .ta-due::before { flex: none; width: 66px; color: var(--text-3); font-size: 13px; font-weight: 600; text-align: left; }
+  .ph-add-body form .cat-pick::before { content: "카테고리"; }
+  .ph-add-body form.js-add .cat-pick::before { content: "분류"; }
+  .ph-add-body form .proj-pick::before { content: "프로젝트"; }
+  .ph-add-body form .ms-pick::before { content: "단계"; }
+  .ph-add-body form .card-pick::before { content: "결제수단"; }
+  .ph-add-body form > .ta-due::before { content: "마감일"; }
+  .ph-add-body form.log-add > .ta-due::before { content: "날짜"; }
+  .ph-add-body form .dd .dd-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 700; }
+  .ph-add-body form .dd.empty .dd-label { font-size: 0; }
+  .ph-add-body form .dd.empty .dd-label::after { content: "선택"; font-size: 14px; font-weight: 500; color: var(--text-3); }
+  .ph-add-body form .dd .dd-caret { font-size: 0 !important; margin-left: auto; }
+  .ph-add-body form .dd .dd-caret::after { content: "›"; font-size: 18px; color: var(--text-3); }
+  .ph-add-body form > .ta-due > * { flex: 1; min-width: 0; height: 100% !important; display: flex !important; align-items: center; justify-content: flex-start !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 14px !important; font-weight: 700; color: var(--text) !important; }
+  .ph-add-body form > .ta-due > .none { color: var(--text-3) !important; font-weight: 500; }
+  .ph-add-body form > .ta-due::after { content: "›"; font-size: 18px; color: var(--text-3); }
+  .ph-add-body form > .form-save, .ph-add-body form .form-save { order: 9; flex: none !important; width: 100% !important; height: 52px !important; border-radius: 14px !important; font-size: 15px !important; font-weight: 800; margin: 4px 0 0 !important; grid-column: auto !important; grid-row: auto !important; }
+
+  /* ledger: 지출|수입 → big amount → quick amounts → 지출처 → 분류 · 결제수단 rows */
+  .ph-add-body form.js-add > .js-opts, .ph-add-body form.js-add > .js-line { display: contents !important; }
+  .ph-add-body form.js-add .js-toggle { order: 0; width: 100% !important; height: 42px; }
+  .ph-add-body form.js-add .js-amt-in { order: 1; width: 100% !important; height: 60px !important; box-sizing: border-box; padding: 0 16px !important; border: 1.5px solid var(--accent) !important; border-radius: 12px !important; background: var(--panel) !important; font-size: 24px !important; font-weight: 800; text-align: left !important; color: var(--text); }
+  .ph-add-body form.js-add .js-quick { order: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ph-add-body form.js-add .js-quick button { height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--text-2); font: inherit; font-size: 13px; font-weight: 700; }
+  .ph-add-body form.js-add .js-quick button:active { background: var(--accent-soft); color: var(--accent); }
+  .ph-add-body form.js-add .js-input { order: 3; height: 50px !important; border: 1px solid var(--line) !important; font-size: 15px !important; border-left: 1px solid var(--line) !important; }
+  .ph-add-body form.js-add .cat-pick { order: 4; }
+  .ph-add-body form.js-add .card-pick, .ph-add-body form.js-add .js-in-note { order: 5; }
+}
+@media (max-width: 760px) {
+  .ph-add-body form > .ta-input, .ph-add-body form .js-input { order: 1 !important; }
+  .ph-add-body form > .cat-pick { order: 2 !important; }
+  .ph-add-body form > .proj-pick { order: 3 !important; }
+  .ph-add-body form > .ms-pick { order: 4 !important; }
+  .ph-add-body form > .ta-due { order: 5 !important; }
+  .ph-add-body form > .form-save { order: 9 !important; }
+  .ph-add-body form > .ta-due > .none { font-size: 0 !important; }
+  .ph-add-body form > .ta-due > .none::after { content: "선택 안 함"; font-size: 14px; font-weight: 500; color: var(--text-3); }
+  .ph-add-body form.js-add .js-toggle { order: 0 !important; }
+  .ph-add-body form.js-add .js-amt-in { order: 1 !important; }
+  .ph-add-body form.js-add .js-quick { order: 2 !important; }
+  .ph-add-body form.js-add .js-input { order: 3 !important; }
+  .ph-add-body form.js-add .cat-pick { order: 4 !important; }
+  .ph-add-body form.js-add .card-pick, .ph-add-body form.js-add .js-in-note { order: 5 !important; }
+}
+@media (max-width: 760px) {
+  .ph-add-body form .dd:not(:has(.dd-caret))::after { content: "›"; margin-left: auto; font-size: 18px; color: var(--text-3); }
+}

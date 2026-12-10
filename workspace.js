@@ -3379,8 +3379,8 @@
     }
     const ms = moodsOf(e), line = e && (e.line || "").trim();
     return {
-      sel: key === jDate, has: !!(e && !entryEmpty(e)), spent: false,
-      color: ms.length ? moodColor(ms[0]) : null,
+      sel: key === jDate, has: !!(e && !entryEmpty(e)), spent: false, diary: true,
+      color: ms.length ? moodColor(ms[0]) : null, cond: (e && e.cond) || 0,
       tip: [ms.length ? `${md} · ${ms.map((k, i) => (i ? "" : "★") + moodDef(k)[3]).join(", ")}` : line ? md : "", line ? `“${line}”${(e.from || "").trim() ? ` — ${e.from.trim()}` : ""}` : "", (e && (e.song || "").trim()) ? `🎵 ${e.song.trim()}${(e.songFrom || "").trim() ? ` — ${e.songFrom.trim()}` : ""}` : ""].filter(Boolean).join("\n"),
     };
   }
@@ -3474,7 +3474,7 @@
         <div class="js-head"><span class="panel-title">${isToday ? "오늘" : "이날"} 쓴 돈</span><b class="js-total">${won(sumOf(day))}</b><span class="js-cards"></span>${inSum ? `<span class="js-in-sum">수입 +${won(inSum)}</span>` : ""}</div>
         <form class="js-add${entryKind === "in" ? " is-in" : ""}">
           <div class="js-opts"><div class="js-toggle${shownKind === "in" ? " in" : ""}" title="지출 ⇄ 수입 (Tab으로 고르고 Space · ← →로 바꾸기)"><i class="jt-thumb"></i><button type="button" data-k="out">지출</button><button type="button" data-k="in">수입</button></div></div>
-          <div class="js-line"><input class="js-amt-in" inputmode="decimal" placeholder="금액" maxlength="20" autocomplete="off"><input class="js-input" placeholder="${entryKind === "in" ? "상세 수입처를 기록해요" : "상세 지출처를 기록해요"}" maxlength="80" autocomplete="off"></div>
+          <div class="js-quick"><button type="button" data-add="1000">+1천</button><button type="button" data-add="5000">+5천</button><button type="button" data-add="10000">+1만</button><button type="button" data-add="50000">+5만</button></div><div class="js-line"><input class="js-amt-in" inputmode="decimal" placeholder="금액" maxlength="20" autocomplete="off"><input class="js-input" placeholder="${entryKind === "in" ? "상세 수입처를 기록해요" : "상세 지출처를 기록해요"}" maxlength="80" autocomplete="off"></div>
         </form>
       </div><ul class="js-list"></ul>`;
     const chips = box.querySelector(".js-cards");
@@ -3509,6 +3509,12 @@
     } else opts.insertAdjacentHTML("beforeend", '<span class="muted js-in-note">수입은 분류·결제 수단 없이 저장돼요</span>');
     liveCommas(form.querySelector(".js-input"));
     liveCommas(form.querySelector(".js-amt-in"));
+    // phone sheet: +1천 · +5천 · +1만 · +5만 add to the amount
+    form.querySelectorAll(".js-quick button").forEach((q) => (q.onclick = () => {
+      const a = form.querySelector(".js-amt-in");
+      const now = parseAmount(a.value.replace(/[,\s원]/g, "")) || 0;
+      a.value = (now + Number(q.dataset.add)).toLocaleString("ko-KR");
+    }));
     // [금액 | 지출처] in one box; the old one-line way ("점심 9000" in the 지출처 box) still works
     form.onsubmit = (e) => {
       e.preventDefault();

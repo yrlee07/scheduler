@@ -459,14 +459,21 @@ function renderMini() {
     // journal tab: show the selected day and days with an entry / spending
     const info = window.Workspace && Workspace.miniInfo ? Workspace.miniInfo(ymd(d)) : null;
     let marks = "";
-    if (info) {
+    if (info && info.diary) {
+      // 일기: number on top, the main emotion's color as a dot in the middle, 컨디션 stars along the bottom
+      cls.push("dcell");
+      if (info.sel) cls.push("jsel");
+      marks = `<i class="dc-mood"${info.color ? ` style="--mc:${info.color}"` : ""}></i><span class="dc-cond">${info.cond ? "★".repeat(info.cond) : ""}</span>`;
+    } else if (info) {
       if (info.sel) cls.push("jsel");
       if (info.color) cls.push("mood");
       if (info.has || info.spent) marks = `<span class="mk">${info.has ? '<i class="mk-j"></i>' : ""}${info.spent ? '<i class="mk-s"></i>' : ""}</span>`;
       if (info.dots && info.dots.length) marks = `<span class="mk mk-memo">${info.dots.map((c) => `<i style="--c:${c}"></i>`).join("")}</span>`;
     }
     const tip = info && info.tip ? ` title="${info.tip.replace(/"/g, "&quot;")}"` : "";
-    html += `<div class="${cls.join(" ")}" data-d="${ymd(d)}"${info && info.color ? ` style="--mc:${info.color}"` : ""}${tip}>${d.getDate()}${marks}</div>`;
+    html += info && info.diary
+      ? `<div class="${cls.join(" ")}" data-d="${ymd(d)}"${tip}><span class="dc-n">${d.getDate()}</span>${marks}</div>`
+      : `<div class="${cls.join(" ")}" data-d="${ymd(d)}"${info && info.color ? ` style="--mc:${info.color}"` : ""}${tip}>${d.getDate()}${marks}</div>`;
   }
   box.innerHTML = html + "</div>";
 
@@ -1666,6 +1673,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       if (tn && b._full) tn.textContent = b._full;
     });
     document.body.classList.remove("ph");
+    document.querySelectorAll(".ph-addrow").forEach((r) => r.remove());
     ui.fab.classList.add("hidden");
   }
 
@@ -1766,7 +1774,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     closeAll();
     addForms = forms.map(([, f]) => f);
     const body = ui.add.querySelector(".ph-add-body"), seg = ui.add.querySelector(".ph-kind");
-    ui.add.querySelector(".ph-add-t").textContent = forms.length > 1 ? "" : title;
+    ui.add.querySelector(".ph-add-t").textContent = title;
     seg.innerHTML = "";
     seg.classList.toggle("hidden", forms.length < 2);
     const show = (i) => {
@@ -1902,8 +1910,30 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       drawBar();
       ui.fab.classList.toggle("hidden", !fabTarget() || window.phoneSheetOpen());
       drawToday();
+      drawAddRows();
     });
   }
+  /* ---- 「＋ 추가」 row where the PC entry line sits (hidden on the phone): opens the input sheet ---- */
+  const ADD_ROWS = [
+    ["#page-projects .it-card > .todo-add:not(.log-add)", "할 일 추가", 0],
+    ["#page-projects .pd-todo > .todo-add", "할 일 추가", 0],
+    ["#page-projects .log-card > form.log-add", "기록 추가", 1],
+    ["#jSpend .js-add", "지출 · 수입 추가", 0],
+  ];
+  function drawAddRows() {
+    ADD_ROWS.forEach(([sel, label, kind]) => document.querySelectorAll(sel).forEach((f) => {
+      if (!f.parentElement || f.closest(".ph-sheet")) return;
+      const prev = f.previousElementSibling;
+      if (prev && prev.classList.contains("ph-addrow")) return;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "ph-addrow";
+      b.innerHTML = `<b>＋</b>${label}`;
+      b.onclick = () => { fabAction(); if (kind) { const k = ui.add.querySelectorAll(".ph-kind button")[kind]; if (k) k.click(); } };
+      f.parentElement.insertBefore(b, f);
+    }));
+  }
+  // the pages redraw their lists (and entry lines) often: put the rows back right away
+  new MutationObserver(() => { if (on) drawAddRows(); }).observe(document.body, { subtree: true, childList: true });
   function init() {
     if (!window.Workspace || !$p("prevBtn")) return setTimeout(init, 200);
     const mq = matchMedia("(max-width: 760px)");
