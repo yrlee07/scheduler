@@ -599,6 +599,7 @@
     memoBtn.className = "tmemo" + ((l.memo || "").trim() ? " has" : "");
     memoBtn.title = (l.memo || "").trim() ? "메모 있음 · 열기" : "메모 열기"; memoBtn.textContent = "📝";
     memoBtn.onclick = (e) => { e.stopPropagation(); openMemo("log", l); };
+    li.appendChild(swapBtn("log", l));
     li.appendChild(memoBtn);
     li.addEventListener("click", (e) => { if (e.target === li) openMemo("log", l); });
     const del = document.createElement("button");
@@ -1308,6 +1309,7 @@
     li.draggable = true;
     li.addEventListener("dragstart", (e) => { if (e.target !== li) return; e.dataTransfer.setData("text/todo", t.id); e.dataTransfer.effectAllowed = "copy"; });
     memoBtn.onclick = (e) => { e.stopPropagation(); openTodoMemo(t); };
+    li.appendChild(swapBtn("todo", t));
     li.appendChild(memoBtn);
     // clicking the empty part of the row also opens the memo
     li.addEventListener("click", (e) => { if (e.target === li) openTodoMemo(t); });
@@ -1355,13 +1357,21 @@
       }));
     }
     if (fixedProjectId === undefined) {
-      const opts = [{ value: "", label: "프로젝트 없음", short: "프로젝트" }];
+      // 할 일 화면: the project picked here also filters the list below ("*" = every project)
+      if (!itProjOk()) { itProj = "*"; store("itProj", "*"); }
+      projectId = itProj === "*" ? null : itProj || null;
+      const opts = [{ value: "*", label: "전체", short: "전체 프로젝트" }, { value: "", label: "프로젝트 없음", short: "프로젝트 없음" }];
       const walk = (pid, depth) => childrenOf(pid).forEach((x) => {
         opts.push({ value: x.id, label: x.name, color: x.color, indent: depth });
         walk(x.id, depth + 1);
       });
       walk(null, 0);
-      form.appendChild(dropdown({ value: projectId || "", options: opts, cls: "small proj-pick", title: "프로젝트", onChange: (v) => { projectId = v || null; taDraft.projectId = projectId; back(); } }));
+      form.appendChild(dropdown({ value: itProj, options: opts, cls: "small proj-pick", title: "프로젝트 (고르면 그 프로젝트 할 일만 보여요)", onChange: (v) => {
+        itProj = v; store("itProj", v);
+        if (v && v !== "*") { itScope = "all"; store("itScope", "all"); } // a project's to-dos only show with 프로젝트 포함
+        projectId = v === "*" ? null : v || null; taDraft.projectId = projectId;
+        renderProjectsPage(); renderSide();
+      } }));
     }
     // 단계 ▾: which step of the project this to-do belongs to (the current one by default)
     let msId = null;
@@ -1675,10 +1685,24 @@
     chip.type = "button"; chip.className = "scope-chip" + (itScope === "all" ? " on" : "");
     chip.innerHTML = `<span class="sc-box">${itScope === "all" ? "✓" : ""}</span>프로젝트 포함`;
     chip.title = "프로젝트의 할 일도 함께 보기";
-    chip.onclick = () => { itScope = itScope === "all" ? "general" : "all"; store("itScope", itScope); renderProjectsPage(); };
+    chip.onclick = () => {
+      itScope = itScope === "all" ? "general" : "all"; store("itScope", itScope);
+      if (itScope === "general" && itProj && itProj !== "*") { itProj = "*"; store("itProj", "*"); }
+      renderProjectsPage();
+    };
     t.appendChild(chip);
   }
   const mslot = (cls, el) => { const s = document.createElement("div"); s.className = "mslot " + cls; s.appendChild(el); return s; };
+  // 할 일 화면's project filter: "*" every project · "" no project · an id = that project and its sub-projects
+  let itProj = store("itProj") ?? "*";
+  const itProjOk = () => itProj === "*" || itProj === "" || !!projById(itProj);
+  function itProjHas(pid) {
+    if (itProj === "*" || !itProjOk()) return true;
+    const p = projById(pid);
+    if (itProj === "") return !p;
+    if (!p) return false;
+    return p.id === itProj || ancestorsOf(p).some((a) => a.id === itProj);
+  }
   function renderItemsView() {
     const top = $("projTop");
     top.className = "pj-items";
@@ -1690,9 +1714,9 @@
     {
       const card = document.createElement("section");
       card.className = "card it-card";
-      const mine = local.todos.filter((t) => (all || isGeneral(t)) && (!pjDay || t.due === pjDay));
+      const mine = local.todos.filter((t) => (all || isGeneral(t)) && (!pjDay || t.due === pjDay) && (!all || itProjHas(t.projectId)));
       const openAll = mine.filter((t) => !t.done), open = openAll.filter((t) => !inBundle(t)).sort(byDue), done = mine.filter((t) => t.done && !inBundle(t));
-      const myBundles = bundles().filter((b) => !b.deleted && (all || !bundlePid(b)) && (!pjDay || bundleItems(b).some((t) => t.due === pjDay)));
+      const myBundles = bundles().filter((b) => !b.deleted && (all || !bundlePid(b)) && (!all || itProjHas(bundlePid(b))) && (!pjDay || bundleItems(b).some((t) => t.due === pjDay)));
       card.innerHTML = `<div class="card-title">📋 할 일<span class="muted pc-note">${all ? "모든 프로젝트 포함" : "프로젝트 없는 할 일"} · 남은 ${openAll.length}개</span></div>`;
       card.querySelector(".card-title").appendChild(bundleBtn(null));
       const by = seg([["due", "마감일"], ["proj", "프로젝트"]], tdBy, (k) => {
@@ -4326,6 +4350,8 @@
   /* ---------- 📅 한 달 모아보기: each day's sentence, emotions, sleep and condition ---------- */
   let jView = store("jView") === "month" ? "month" : "day";
   function setJView(v) { flush("journal"); smooth(() => { jView = v; store("jView", v); renderJournal(); }); }
+  // 12,000 → 1.2만 · 135,000 → 13.5만 · 9,500 stays (the phone's narrow month cells)
+  const shortWon = (n) => (n < 10000 ? n.toLocaleString("ko-KR") : `${+(n / 10000).toFixed(n < 100000 ? 1 : 0)}만`);
   function renderMonthView() {
     const box = $("jMonthView");
     const d = parseDay(jDate), y = d.getFullYear(), m = d.getMonth(), days = new Date(y, m + 1, 0).getDate();
@@ -4466,7 +4492,7 @@
       const isToday = k === todayStr();
       html += `<button type="button" class="jmc-d${isToday ? " today" : ""}${k === jDate ? " sel" : ""}" data-d="${k}" style="--a:${max ? (v / max).toFixed(3) : 0}"${tip ? ` title="${tip}"` : ""}>
         <span class="n">${n}${isToday ? "<em>오늘</em>" : ""}</span>
-        <span class="vals"><span class="o">${v ? v.toLocaleString("ko-KR") : ""}</span>${iv ? `<span class="i">+${iv.toLocaleString("ko-KR")}</span>` : ""}</span></button>`;
+        <span class="vals"><span class="o" data-s="${v ? shortWon(v) : ""}">${v ? v.toLocaleString("ko-KR") : ""}</span>${iv ? `<span class="i" data-s="+${shortWon(iv)}">+${iv.toLocaleString("ko-KR")}</span>` : ""}</span></button>`;
     }
     box.innerHTML = html + "</div>";
     box.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => setJDate(b.dataset.d)));
@@ -4941,6 +4967,82 @@
     persist("todos"); renderProjectsPage(); renderSide();
     return t;
   }
+  // 할 일 ⇄ 기록: the same title, memo, project and category, moved to the other list (the due date becomes the record's date and back)
+  function convertItem(from, x) {
+    if (!x) return null;
+    if (memoOpen && memoOpen.item === x) closeMemo();
+    let out;
+    if (from === "todo") {
+      out = { id: x.id, title: x.title, date: x.due || todayStr(), time: x.time || null, endTime: x.time ? x.endTime || null : null,
+        projectId: x.projectId || null, category: x.category || null, memo: x.memo || "", created: x.created || new Date().toISOString() };
+      local.todos = local.todos.filter((t) => t !== x); local.logs.push(out);
+    } else {
+      out = { id: x.id, title: x.title, done: false, doneAt: null, due: x.date || "", time: x.time || null, endTime: x.time ? x.endTime || null : null,
+        projectId: x.projectId || null, category: x.category || null, msId: null, memo: x.memo || "", created: x.created || new Date().toISOString() };
+      local.logs = local.logs.filter((l) => l !== x); local.todos.push(out);
+    }
+    persist("todos"); persist("logs");
+    renderProjectsPage(); renderSide();
+    return out;
+  }
+  // a row's ⇄ button; the toast offers to undo it
+  function convertWithUndo(from, x) {
+    const before = { ...x };
+    const y = convertItem(from, x);
+    if (!y) return;
+    const to = from === "todo" ? "log" : "todo";
+    const back = () => {
+      const z = convertItem(to, y);
+      // back exactly as it was (an undated to-do stays undated, a done one stays done, it goes back into its bundle)
+      if (z) Object.assign(z, from === "todo"
+        ? { due: before.due || "", done: !!before.done, doneAt: before.doneAt || null, msId: before.msId || null, groupId: before.groupId || null, gOrder: before.gOrder }
+        : { date: before.date });
+      persist(from === "todo" ? "todos" : "logs"); renderProjectsPage(); renderSide();
+      if (typeof calendar !== "undefined" && calendar) calendar.refetchEvents();
+    };
+    if (typeof calendar !== "undefined" && calendar) calendar.refetchEvents();
+    toast(from === "todo" ? "기록으로 바꿨어요" : "할 일로 바꿨어요", false, { label: "되돌리기", fn: back });
+  }
+  function swapBtn(from, x) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "tswap";
+    b.title = from === "todo" ? "기록으로 바꾸기" : "할 일로 바꾸기"; b.textContent = "⇄";
+    b.onclick = (e) => { e.stopPropagation(); convertWithUndo(from, x); };
+    return b;
+  }
+  // 일기: swipe left = next day, right = the day before (a finger on the phone, two fingers on a PC trackpad)
+  function setupDiarySwipe() {
+    const pane = $("jDiary");
+    if (!pane || pane.dataset.swipe) return;
+    pane.dataset.swipe = "1";
+    const typing = (el) => el && el.closest && el.closest("input, textarea, select, [contenteditable], .dd-menu");
+    const go = (dir) => {
+      if (jMode !== "diary" || $("page-journal").classList.contains("hidden")) return;
+      const anim = store("motion") !== "off";
+      if (anim) { pane.classList.remove("swipe-l", "swipe-r"); void pane.offsetWidth; pane.classList.add(dir > 0 ? "swipe-l" : "swipe-r"); }
+      $(dir > 0 ? "jNext" : "jPrev").click();
+    };
+    let sx = 0, sy = 0, on = false;
+    pane.addEventListener("touchstart", (e) => {
+      on = e.touches.length === 1 && !typing(e.target);
+      if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+    }, { passive: true });
+    pane.addEventListener("touchend", (e) => {
+      if (!on) return; on = false;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    // trackpad: add up the sideways scroll; one step per gesture (a short pause ends it)
+    let acc = 0, fired = false, quiet = null;
+    pane.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || typing(e.target)) return;
+      e.preventDefault();
+      clearTimeout(quiet); quiet = setTimeout(() => { acc = 0; fired = false; }, 220);
+      if (fired) return;
+      acc += e.deltaX;
+      if (Math.abs(acc) >= 90) { fired = true; go(acc > 0 ? 1 : -1); }
+    }, { passive: false });
+  }
   function logById(id) { return local.logs.find((l) => l.id === id); }
   function todoById(id) { return local.todos.find((t) => t.id === id); }
   function deleteTodo(t) {
@@ -4979,7 +5081,7 @@
     return false;
   }
   window.Workspace = {
-    back,
+    back, convertItem,
     flushAll: () => ["journal", "todos", "logs", "projects", "expenses", "settings", "assets", "routines"].forEach(flush),
     resave: (name) => persist(name, 0),
     checkNow: () => checkExternal(),
@@ -5005,6 +5107,7 @@
     const jStep = () => (jMode === "routine" ? 7 : 1); // routines move a week at a time
     $("jPrev").onclick = () => (byMonth() ? shiftMonth(-1) : setJDate(ymd(addDays(parseDay(jDate), -jStep()))));
     $("jNext").onclick = () => (byMonth() ? shiftMonth(1) : setJDate(ymd(addDays(parseDay(jDate), jStep()))));
+    setupDiarySwipe();
     $("jMonthBtn").onclick = () => setJView(jView === "month" ? "day" : "month");
     // diary fields: kept as you type; Enter = a new line, Ctrl+Enter saves and writes the diary on the right
     const field = (id, key, norm) => {

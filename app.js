@@ -65,13 +65,21 @@ async function call(name, ...args) {
 
 /* ---------- ui helpers ---------- */
 let toastTimer;
-function toast(msg, isErr = false) {
+// action: { label, fn } adds a button to the toast (e.g. 되돌리기), and the toast stays a little longer
+function toast(msg, isErr = false, action) {
   const t = $("toast");
   t.textContent = msg;
   t.classList.toggle("err", isErr);
+  t.classList.toggle("has-act", !!action);
+  if (action) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "toast-act"; b.textContent = action.label;
+    b.onclick = () => { clearTimeout(toastTimer); t.classList.add("hidden"); action.fn(); };
+    t.appendChild(b);
+  }
   t.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.add("hidden"), isErr ? 5000 : 2200);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), isErr || action ? 5000 : 2200);
 }
 let lastSync = null;
 function setSync(state, text) {
@@ -499,6 +507,7 @@ function setEditKind(k) {
   const f = $("eventForm");
   ["event", "todo", "log"].forEach((x) => f.classList.toggle("kind-" + x, x === k));
   document.querySelectorAll("#fKind button").forEach((b) => b.classList.toggle("active", b.dataset.k === k));
+  $("fDoneWrap").classList.toggle("hidden", !(editing && editing.todoRef && k === "todo"));
   $("fTitle").placeholder = KIND_TEXT[k].ph;
   $("fAllDayLbl").textContent = KIND_TEXT[k].allDay;
   document.querySelector(".time-grid .lbl").textContent = k === "event" ? "시작" : "날짜";
@@ -561,8 +570,9 @@ function openEditor(data) {
   $("saveBtn").disabled = readOnly;
   $("saveBtn").textContent = readOnly ? "읽기 전용" : "저장";
   ["fTitle", "fAllDay", "fStartDateBtn", "fEndDateBtn", "fStartTime", "fEndTime", "fProject", "fDesc", "fCalendar"].forEach((id) => ($(id).disabled = readOnly));
-  // kind picker only for something new; an existing record keeps its kind
-  $("fKind").classList.toggle("hidden", !isNew);
+  // kind picker for something new; an existing 할 일 / 기록 can switch between the two (not into a Google event)
+  $("fKind").classList.toggle("hidden", !isNew && !localRef);
+  document.querySelector('#fKind [data-k="event"]').classList.toggle("hidden", !!localRef);
   if (localRef) { $("deleteBtn").classList.remove("hidden"); link.classList.add("hidden"); $("recurNote").classList.add("hidden"); }
   $("fDoneWrap").classList.toggle("hidden", !data.todoRef);
   $("fDone").checked = !!data.done;
@@ -594,14 +604,17 @@ function saveLocalItem() {
   // an item made with an end time (by dragging) keeps it while its start stays the same
   const endTime = existing && time && existing.time === time && (existing.date || existing.due) === date ? existing.endTime || null : null;
   const d = { title, date, time, endTime, project: $("fProject").value.trim(), memo: $("fDesc").value };
-  if (editing.todoRef) d.done = $("fDone").checked;
-  Workspace.saveItem(editKind, d, existing);
+  if (editing.todoRef && editKind === "todo") d.done = $("fDone").checked;
+  // 할 일 ⇄ 기록 picked in the editor: move it to the other list first, then save the fields
+  const was = editing.logRef ? "log" : editing.todoRef ? "todo" : null;
+  const swapped = was && existing && was !== editKind;
+  Workspace.saveItem(editKind, d, swapped ? Workspace.convertItem(was, existing) : existing);
   rememberProjects([d.project]);
   closeEditor();
   if (calendar) calendar.refetchEvents();
   if (Workspace.calMemoOn) { Workspace.renderCalMemo(); renderMini(); } // a memo added / changed shows in 📄 메모 at once
   loadToday();
-  toast(editKind === "log" ? (existing ? "기록을 고쳤어요" : "기록했어요") : existing ? "할 일을 고쳤어요" : "할 일을 추가했어요");
+  toast(swapped ? (editKind === "log" ? "기록으로 바꿨어요" : "할 일로 바꿨어요") : editKind === "log" ? (existing ? "기록을 고쳤어요" : "기록했어요") : existing ? "할 일을 고쳤어요" : "할 일을 추가했어요");
 }
 async function saveEditor(ev) {
   ev.preventDefault();
@@ -759,9 +772,9 @@ const phoneView = (v) => (isPhone()
   ? ({ dayGridMonth: "threeWeek", timeGridWeek: "threeDay", fourDay: "threeDay", agenda: "phoneList" }[v] || v)
   : ({ threeWeek: "dayGridMonth", threeDay: "fourDay", phoneList: "agenda" }[v] || v));
 const baseView = (t) => ({ threeWeek: "dayGridMonth", threeDay: "fourDay", phoneList: "agenda" }[t] || t);
-// the phone names two of the view buttons differently: 월 → 2주 (two weeks of day boxes), 4일 → 3일 (a time grid of at most three days)
+// the phone names two of the view buttons differently: 월 → 3주 (three weeks of day boxes), 4일 → 3일 (a time grid of at most three days)
 function labelViews() {
-  document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "2주" : "월";
+  document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "3주" : "월";
   const d = document.querySelector('#viewSwitch [data-view="fourDay"]');
   d.textContent = isPhone() ? "3일" : "4일";
   d.title = isPhone() ? "3일 · 오늘부터 사흘" : "4일 (4) · 오늘은 두 번째 칸";
@@ -925,7 +938,7 @@ function buildCalendar() {
       // "목록": four week rows (Sun–Sat) with every event of each day, one week per step
       agenda: { type: "dayGrid", duration: { weeks: 4 }, dateIncrement: { weeks: 1 }, dayMaxEvents: false, fixedWeekCount: false },
       // phone: three week rows from this week, one week per step
-      threeWeek: { type: "dayGrid", duration: { weeks: 2 }, dateIncrement: { weeks: 1 }, dayMaxEvents: true }, // the phone's "주": two weeks of day boxes (the name is from when it showed three)
+      threeWeek: { type: "dayGrid", duration: { weeks: 3 }, dateIncrement: { weeks: 1 }, dayMaxEvents: true }, // the phone's "3주"
       threeDay: { type: "timeGrid", duration: { days: 3 }, dateIncrement: { days: 3 }, dayHeaderFormat: { month: "numeric", day: "numeric", weekday: "short" }, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
       phoneList: { type: "list", duration: { days: 14 }, dateAlignment: "day", dateIncrement: { weeks: 1 }, listDayFormat: { month: "numeric", day: "numeric", weekday: "short" }, listDaySideFormat: false, noEventsContent: "이 기간에는 일정이 없어요" },
     },
@@ -1050,6 +1063,7 @@ async function start(st) {
   loadToday();
   if (window.Workspace) await Workspace.init();
   setupBackNav();
+  watchKeyHints();
 }
 
 /* ---------- phone / web app: the back button goes one level up; from home (calendar list) it asks before leaving ---------- */
@@ -1098,6 +1112,35 @@ function setupBackNav() {
     if (upOne()) return push();
     askExit(push);
   });
+}
+
+/* ---------- phone: no keyboard, so no "Enter / Ctrl+Enter" in the hints (the 저장 / 추가 buttons do it) ---------- */
+const KEY_HINTS = [
+  [/기록하고 Enter$/, "기록 추가"],
+  [/추가하고 Enter$/, "추가"],
+  [/ ?\((?:이름 쓰고|Enter 줄바꿈 · Ctrl\+Enter 저장)[^)]*\)/g, ""],
+  [/ ?입력 후 Enter$/, ""],
+  [/새 항목 입력 후 Enter/, "새 항목 이름"],
+  [/소속 이름 입력 후 Enter/, "소속 이름"],
+  [/한 줄로 적고 Enter를 누르면 바로 저장돼요\./, "한 줄로 적고 저장을 누르면 돼요."],
+  [/왼쪽에 적고 Enter를 누르면/, "위에 적고 저장하면"],
+  [/입력 후 날짜를 누르거나 Enter/, "입력 후 날짜를 누르면 돼요"],
+  [/ ?\((?:Enter · )?Ctrl\+Enter\)/g, ""],
+];
+function dropKeyHints(root) {
+  if (!isPhone()) return;
+  const fix = (v) => KEY_HINTS.reduce((t, [re, to]) => t.replace(re, to), v);
+  root.querySelectorAll("[placeholder]").forEach((el) => { const v = fix(el.placeholder); if (v !== el.placeholder) el.placeholder = v; });
+  root.querySelectorAll("[title*='Enter']").forEach((el) => { const v = fix(el.title); if (v !== el.title) el.title = v; });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.includes("Enter") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const v = fix(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+}
+function watchKeyHints() {
+  let queued = false;
+  const run = () => { queued = false; dropKeyHints(document.body); };
+  new MutationObserver(() => { if (!queued && isPhone()) { queued = true; requestAnimationFrame(run); } })
+    .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["placeholder"] });
+  run();
 }
 
 /* ---------- wiring ---------- */

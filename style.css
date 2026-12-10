@@ -3277,3 +3277,93 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .dash-prog .dp-dd:empty { display: none; }
   .dash-prog .dp-warn { grid-column: 3; grid-row: 1; justify-self: end; white-space: nowrap; }
 }
+@media (max-width: 760px) { .j-keyhint { display: none !important; } }
+
+/* ===== phone: one 12px gutter on every side; 12px between the menu rows and before the first card ===== */
+@media (max-width: 760px) {
+  .pj, .jr, .page, .calendar-wrap, .scroll-list, #memoTop, .memo-coll { scrollbar-width: none; }
+  .pj::-webkit-scrollbar, .jr::-webkit-scrollbar, .page::-webkit-scrollbar, .memo-coll::-webkit-scrollbar { width: 0; height: 0; }
+  .pj, .jr { padding: 12px 12px 12px !important; }
+  .toolbar { padding: 12px 12px 0 !important; row-gap: 12px !important; column-gap: 8px !important; }
+  .calendar-wrap { padding: 14px 12px 22px !important; }
+  .pj-bar, .j-bar { row-gap: 12px !important; column-gap: 8px !important; padding-bottom: 12px !important; margin-bottom: 14px !important; }
+  .pj-bar > *, .j-bar > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+}
+@media (max-width: 760px) {
+  .pj-bar, .j-bar { padding-bottom: 0 !important; border-bottom: 0 !important; margin-bottom: 14px !important; }
+  .pj-bar .j-mode, .j-bar #jMode { width: 100% !important; max-width: none !important; flex: 1 1 100% !important; box-sizing: border-box; }
+  .mslot { padding-left: 0 !important; padding-right: 0 !important; }
+  .it-cols, .memo-coll, #memoTop > .memo-coll { margin-left: 0 !important; margin-right: 0 !important; }
+}
+@media (max-width: 760px) {
+  #page-projects .pj-bar #pjMode, #page-journal .j-bar #jMode { margin: 0 !important; }
+}
+@media (max-width: 760px) {
+  /* an open memo: the writing box takes the rest of the screen (less once the keyboard is up) */
+  textarea.md-memo, .memo-pane textarea.md-memo { flex: none !important; min-height: max(260px, calc(100dvh - 380px)) !important; font-size: 15px !important; line-height: 1.65; padding: 12px 14px; resize: none; }
+  #memoDrawer, .memo-pane { height: auto !important; max-height: none !important; overflow: visible !important; }
+  .md-foot { position: sticky; bottom: 0; padding-top: 10px; background: inherit; }
+  .md-foot .md-save { min-width: 88px; height: 38px; justify-content: center; }
+  /* the diary's free note too */
+  #jText { min-height: 220px; font-size: 15px; }
+}
+
+/* ===== phone ledger ===== */
+@media (max-width: 760px) {
+  /* [지출 | 수입] over [분류 | 결제 수단]: two equal columns, one middle line */
+  .js-add { gap: 10px !important; }
+  .js-opts { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px !important; width: 100%; }
+  .js-opts .segmented.js-kind { display: contents !important; }
+  .js-opts .js-kind > button { height: 36px; border-radius: 9px; justify-content: center; border: 1px solid var(--line); margin: 0; }
+  .js-opts .js-kind > button.active { border-color: transparent; }
+  .js-opts > .dd { width: 100% !important; min-width: 0; height: 36px; margin: 0 !important; box-sizing: border-box; justify-content: space-between; overflow: hidden; }
+  .js-opts > .dd > span, .js-opts > .dd .dd-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .js-add .js-input, .js-add .form-save { width: 100% !important; margin: 0 !important; box-sizing: border-box; transform: none !important; }
+  /* month of spending: one grid of thin lines, date top-left, amount bottom-right */
+  .jm-month .jmc-grid { gap: 0 !important; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; grid-template-rows: none !important; }
+  .jm-month .jmc-dow { padding: 6px 0; border-bottom: 1px solid var(--line); text-align: center; }
+  .jm-month .jmc-d { border: 0 !important; border-radius: 0 !important; border-right: 1px solid var(--line-soft, var(--line)) !important; border-bottom: 1px solid var(--line-soft, var(--line)) !important; min-height: 50px; box-shadow: none; visibility: visible; }
+  .jm-month .jmc-d:nth-child(7n) { border-right: 0 !important; }
+  .jm-month .jmc-d.out { background: transparent; }
+  .jm-month .jmc-d .n { top: 4px; left: 5px; font-size: 11px; }
+  .jm-month .jmc-d.today .n { background: var(--accent); color: #fff; border-radius: 999px; min-width: 18px; height: 18px; justify-content: center; padding: 0 4px; box-sizing: border-box; top: 3px; left: 3px; }
+  .jm-month .jmc-d.sel { box-shadow: none; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+  .jm-month .jmc-d .vals { inset: auto 3px 4px 3px; padding: 0; align-items: flex-end; gap: 0; }
+  .jm-month .jmc-d .o, .jm-month .jmc-d .i { font-size: 0 !important; line-height: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jm-month .jmc-d .o::after, .jm-month .jmc-d .i::after { content: attr(data-s); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+}
+@media (max-width: 760px) {
+  #jLedger .js-opts > .dd.cat-pick, #jLedger .js-opts > .dd { width: auto !important; max-width: none !important; justify-self: stretch; }
+  .jm-month .jmc-d .n em { display: none; } /* the circle already says 오늘 */
+  .jr *, .pj * { scrollbar-width: none; }
+}
+
+/* ⇄ 할 일 / 기록 switch on a row (shows on hover like 📝 ✕; always on the phone) */
+.tswap { flex: none; width: 22px; height: 22px; border: 0; background: none; color: var(--text-3); border-radius: 6px; font-size: 12px; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.todo:hover .tswap { opacity: 1; }
+.tswap:hover { background: var(--panel-2); color: var(--text); }
+/* a toast with a button (되돌리기) */
+.toast.has-act, #toast.has-act { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
+.toast-act { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; padding: 2px 4px; pointer-events: auto; }
+@media (max-width: 760px) {
+  .tswap { opacity: 1; order: 2; }
+}
+
+/* 일기 swipe: the new day slides in from the side it came from */
+@keyframes jSwipeL { from { transform: translateX(28px); opacity: .35; } to { transform: none; opacity: 1; } }
+@keyframes jSwipeR { from { transform: translateX(-28px); opacity: .35; } to { transform: none; opacity: 1; } }
+#jDiary.swipe-l { animation: jSwipeL .22s ease-out; }
+#jDiary.swipe-r { animation: jSwipeR .22s ease-out; }
+#jDiary { touch-action: pan-y; }
+
+/* PC ledger entry: [지출][수입][분류][결제 수단] in four equal columns; the input and 저장 span the same edges */
+@media (min-width: 761px) {
+  #jLedger .js-opts { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  #jLedger .js-opts .segmented.js-kind { display: contents !important; }
+  #jLedger .js-opts .js-kind > button { height: 34px; border: 1px solid var(--line); border-radius: 9px; justify-content: center; margin: 0; }
+  #jLedger .js-opts .js-kind > button.active { border-color: transparent; }
+  #jLedger .js-opts > .dd { width: auto !important; max-width: none !important; min-width: 0; height: 34px; margin: 0 !important; justify-content: space-between; overflow: hidden; }
+  #jLedger .js-opts > .dd > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #jLedger .js-add .js-input, #jLedger .js-add .form-save { width: 100% !important; margin: 0 !important; box-sizing: border-box; transform: none !important; }
+  #jLedger .js-add .form-save { height: 34px; }
+}
