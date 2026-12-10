@@ -39,14 +39,15 @@ const BUSY_QUIET = new Set(["local_save", "local_stamps", "list_changes", "statu
 const BUSY_TEXT = { create_event: "저장 중…", update_event: "저장 중…", delete_event: "삭제 중…", list_events: "불러오는 중…", list_calendars: "캘린더 불러오는 중…",
   local_load: "데이터 불러오는 중…", login: "로그인 기다리는 중…", logout: "로그아웃 중…", choose_data_folder: "폴더 옮기는 중…" };
 const busyJobs = new Map();
-let busySeq = 0, busyT = null;
+let busySeq = 0, busyT = null, busySlowT = null;
 function busyShow() {
   const el = $("busyBar");
   if (!el) return;
   const last = [...busyJobs.values()].pop();
-  if (!last) { clearTimeout(busyT); busyT = null; el.classList.remove("on"); return; }
+  if (!last) { clearTimeout(busyT); busyT = null; clearTimeout(busySlowT); busySlowT = null; el.classList.remove("on", "slow"); return; }
   el.querySelector(".busy-text").textContent = last;
   if (!el.classList.contains("on") && !busyT) busyT = setTimeout(() => { busyT = null; if (busyJobs.size) el.classList.add("on"); }, 300);
+  if (!busySlowT) busySlowT = setTimeout(() => { if (busyJobs.size) el.classList.add("slow"); }, 10000); // still waiting after 10 s
 }
 function busy(text) {
   const id = ++busySeq;
@@ -753,13 +754,18 @@ async function reallyDeleteEditing(scope = "one") {
 const fourStart = (d) => addDays(startOfDay(d || new Date()), -1);
 // phone: "월" is three weeks (this week first, ‹ › one week), so each day has room to show its events
 const isPhone = () => matchMedia("(max-width: 760px)").matches;
-const phoneView = (v) => (isPhone() ? (v === "dayGridMonth" ? "threeWeek" : v === "timeGridWeek" || v === "fourDay" ? "threeWeek" : v) : v === "threeWeek" ? "dayGridMonth" : v);
+// and "목록" is a real list (one row per item, two weeks from today) — the phone's home screen
+const phoneView = (v) => (isPhone()
+  ? ({ dayGridMonth: "threeWeek", timeGridWeek: "threeWeek", fourDay: "threeWeek", agenda: "phoneList" }[v] || v)
+  : ({ threeWeek: "dayGridMonth", phoneList: "agenda" }[v] || v));
+const baseView = (t) => ({ threeWeek: "dayGridMonth", phoneList: "agenda" }[t] || t);
+const isWebApp = () => !!(window.WebApi && WebApi.active());
 function setView(view, date) {
   view = phoneView(view);
   if (view === "fourDay" && !date) date = calendar.view.type === "timeGridDay" ? addDays(calendar.getDate(), -1) : fourStart();
   if (date) calendar.changeView(view, date); else calendar.changeView(view);
   if (view === "fourDay") calendar.gotoDate(date); // the view's own "current date" must be its first day, or ‹ › drift by one
-  store("view", view === "threeWeek" ? "dayGridMonth" : view);
+  store("view", baseView(view));
 }
 function goToday() {
   if (calendar.view.type === "fourDay") calendar.gotoDate(fourStart());
@@ -776,7 +782,7 @@ function viewTitle(v) {
 }
 function updateHeader() {
   $("title").textContent = viewTitle(calendar.view);
-  document.querySelectorAll("#viewSwitch button").forEach((b) => b.classList.toggle("active", b.dataset.view === (calendar.view.type === "threeWeek" ? "dayGridMonth" : calendar.view.type)));
+  document.querySelectorAll("#viewSwitch button").forEach((b) => b.classList.toggle("active", b.dataset.view === baseView(calendar.view.type)));
   const mid = new Date((calendar.view.activeStart.getTime() + calendar.view.activeEnd.getTime()) / 2);
   miniMonth = new Date(mid.getFullYear(), mid.getMonth(), 1);
   renderMini();
@@ -888,7 +894,7 @@ function buildCalendar() {
   const savedView = store("view") === "listWeek" ? "agenda" : store("view");
   calendar = new FullCalendar.Calendar($("calendar"), {
     locale: "ko",
-    initialView: phoneView(savedView || "dayGridMonth"),
+    initialView: isPhone() && isWebApp() ? "phoneList" : phoneView(savedView || "dayGridMonth"), // phone: opens on the list (home)
     initialDate: savedView === "fourDay" ? fourStart() : undefined,
     headerToolbar: false,
     height: "100%",
@@ -913,6 +919,7 @@ function buildCalendar() {
       agenda: { type: "dayGrid", duration: { weeks: 4 }, dateIncrement: { weeks: 1 }, dayMaxEvents: false, fixedWeekCount: false },
       // phone: three week rows from this week, one week per step
       threeWeek: { type: "dayGrid", duration: { weeks: 3 }, dateIncrement: { weeks: 1 }, dayMaxEvents: true },
+      phoneList: { type: "list", duration: { days: 14 }, dateAlignment: "day", dateIncrement: { weeks: 1 }, listDayFormat: { month: "numeric", day: "numeric", weekday: "short" }, listDaySideFormat: false, noEventsContent: "이 기간에는 일정이 없어요" },
     },
     eventMinHeight: 20,
     slotLabelFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
@@ -969,6 +976,15 @@ function buildCalendar() {
         return { domNodes: [w] };
       }
       const proj = x.project;
+      if (arg.view.type === "phoneList") {
+        // one full-width row: title, then 📁 project · 📍 place under it
+        const w = document.createElement("div");
+        w.className = "pl-ev";
+        w.innerHTML = '<div class="pl-t"></div>' + (proj || x.location ? '<div class="pl-sub"></div>' : "");
+        w.firstChild.textContent = arg.event.title;
+        if (proj || x.location) w.lastChild.textContent = [proj && "📁 " + proj, x.location && "📍 " + x.location].filter(Boolean).join(" · ");
+        return { domNodes: [w] };
+      }
       if (!arg.view.type.startsWith("timeGrid") || arg.event.allDay) return true;
       const e = arg.event, mins = e.end ? (e.end - e.start) / 60000 : 60;
       const wrap = document.createElement("div");
@@ -1024,6 +1040,55 @@ async function start(st) {
   if (!calendar) buildCalendar(); else calendar.refetchEvents();
   loadToday();
   if (window.Workspace) await Workspace.init();
+  setupBackNav();
+}
+
+/* ---------- phone / web app: the back button goes one level up; from home (calendar list) it asks before leaving ---------- */
+function goHome() {
+  if (window.Workspace) Workspace.showTab("calendar");
+  if (calendar && calendar.view.type !== phoneView("agenda")) setView("agenda");
+  if (calendar) goToday();
+}
+function upOne() {
+  const open = (id) => $(id) && !$(id).classList.contains("hidden");
+  const sc = document.querySelector(".scope-overlay:not(.exit-overlay)");
+  if (sc) { const no = sc.querySelector(".scope-no"); if (no) no.click(); else sc.remove(); return true; }
+  if (popup) { closePopup(); return true; }
+  if (document.querySelector(".dd-menu")) { document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); document.body.click(); if (!document.querySelector(".dd-menu")) return true; document.querySelectorAll(".dd-menu").forEach((m) => m.remove()); return true; }
+  if (open("modalOverlay")) { closeEditor(); return true; }
+  if (document.body.classList.contains("side-open")) { document.body.classList.remove("side-open"); return true; }
+  if (window.Workspace && Workspace.back && Workspace.back()) return true;
+  if (window.Workspace && Workspace.tab !== "calendar") { goHome(); return true; }
+  if (calendar && calendar.view.type !== phoneView("agenda")) { setView("agenda"); goToday(); return true; }
+  return false; // already home
+}
+function askExit(stay) {
+  const box = document.createElement("div");
+  box.className = "scope-overlay exit-overlay";
+  box.innerHTML = `<div class="scope-card" role="dialog" aria-modal="true"><div class="scope-title">Scheduler를 종료할까요?</div>
+    <div class="scope-foot"><button type="button" class="btn-ghost small scope-no">취소</button><button type="button" class="btn-primary small scope-yes">종료</button></div></div>`;
+  const cancel = () => { box.remove(); stay(); };
+  box.querySelector(".scope-no").onclick = cancel;
+  box.onmousedown = (e) => { if (e.target === box) cancel(); };
+  box.querySelector(".scope-yes").onclick = () => {
+    if (window.Workspace && Workspace.flushAll) Workspace.flushAll();
+    window.close();
+    // a browser tab cannot close itself: the next back press leaves
+    setTimeout(() => { const t = box.querySelector(".scope-title"); if (t) t.textContent = "뒤로가기를 한 번 더 누르면 종료돼요"; box.querySelector(".scope-yes").remove(); }, 400);
+  };
+  document.body.appendChild(box);
+}
+function setupBackNav() {
+  if (!isWebApp() || setupBackNav.done) return;
+  setupBackNav.done = true;
+  const push = () => history.pushState({ sched: 1 }, "");
+  push();
+  addEventListener("popstate", () => {
+    const ex = document.querySelector(".exit-overlay");
+    if (ex) return; // (not reached while the question is up: that back press leaves the app)
+    if (upOne()) return push();
+    askExit(push);
+  });
 }
 
 /* ---------- wiring ---------- */

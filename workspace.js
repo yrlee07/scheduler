@@ -4828,7 +4828,27 @@
     openMemo(kind, x, true);
   }
 
+  // phone back button: close what is open here / go one level up; false = nothing left to go up from
+  function back() {
+    const open = (id) => $(id) && !$(id).classList.contains("hidden");
+    if (open("settingsOverlay")) { closeSettings(); return true; }
+    if (open("assetOverlay")) { closeAssetEditor(); return true; }
+    if (tab === "memo" && phoneMemo) { closeMemo(); return true; }
+    if (memoOpen && !inColl()) { closeMemo(); return true; }
+    if (tab === "calendar" && calMemoOn) { setCalMemo(false); return true; }
+    if (tab === "projects") {
+      if (pjView === "proj" && selProject) { goGrid(); return true; }
+      if (pjView !== "items") { setPjView("items"); return true; }
+    }
+    if (tab === "journal") {
+      if (jMode === "diary" && jView === "month") { setJView("day"); return true; }
+      if (jMode !== "diary") { setJMode("diary"); return true; }
+    }
+    return false;
+  }
   window.Workspace = {
+    back,
+    flushAll: () => ["journal", "todos", "logs", "projects", "expenses", "settings", "assets", "routines"].forEach(flush),
     resave: (name) => persist(name, 0),
     checkNow: () => checkExternal(),
     renderCalMemo, openMemoOf, get calMemoOn() { return calMemoOn; },

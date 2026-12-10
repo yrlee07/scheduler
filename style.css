@@ -3068,3 +3068,96 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 }
 /* 메모 모아보기 tab: the cards line up with the tab buttons (the slots' inner gap sits outside the page edge) */
 @media (min-width: 761px) { #memoTop > .memo-coll { margin-left: calc(-1 * var(--mg)); margin-right: calc(-1 * var(--mg)); } }
+
+/* ===== loading: a ring turning in the middle of the screen (PC and phone) ===== */
+.busy-bar { position: fixed; inset: 0; z-index: 100000; pointer-events: none; opacity: 0; transition: opacity .18s ease; display: grid; place-items: center; background: color-mix(in srgb, var(--bg, #0f1115) 45%, transparent); }
+.busy-bar.on { opacity: 1; }
+.busy-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 28px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); transform: scale(.94); transition: transform .18s ease; }
+.busy-bar.on .busy-box { transform: none; }
+.busy-bar .busy-spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--accent) 22%, transparent); border-top-color: var(--accent); animation: busySpin .8s linear infinite; }
+.busy-bar .busy-text { font-size: 13px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.busy-bar .busy-slow { display: none; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.busy-bar.slow .busy-slow { display: block; }
+
+/* ===== phone, round 2: every item uses the full width; things stack; edges line up on one 10px gutter ===== */
+@media (max-width: 760px) {
+  .toolbar { padding: 8px 10px 10px !important; gap: 8px !important; }
+  .pj, .jr { padding: 8px 10px 12px !important; }
+  .calendar-wrap { padding: 0 10px 8px !important; }
+  /* calendar toolbar: [오늘 ‹ title ›] / [3주 일 목록] / [일정 할 일 기록] / [메모 모아보기 ⚙] — each row edge to edge */
+  .toolbar > .nav { order: 1; width: 100%; display: flex; gap: 8px; }
+  .toolbar .nav .datenav { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; }
+  .toolbar .nav .datenav .dn-title { flex: 1; text-align: center; }
+  #viewSwitch { order: 2 !important; width: 100%; display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  #calLayers { order: 3; width: 100%; display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; box-sizing: border-box; }
+  #calLayers > * { justify-content: center; }
+  #calMemoBtn { order: 4; flex: 1; justify-content: center; }
+  #calSettingsBtn { order: 5; margin-left: 0 !important; }
+  /* sub-tabs (할 일 · 프로젝트 · 대시보드 / 일기 · 루틴 · 가계부): the whole row, equal parts */
+  .pj-bar .j-mode { width: 100%; display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none !important; }
+  .pj-bar .j-mode button { justify-content: center; }
+  .pj-bar .spacer { display: none; }
+  .pj-bar #pjTools { flex: 1 1 auto; min-width: 0; }
+  .pj-bar #pjTools:empty { display: none; }
+  .pj-bar #newProjectBtn { flex: 1 1 auto; justify-content: center; }
+  .j-bar .datenav { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; }
+  .j-bar .datenav .dn-title { flex: 1; text-align: center; }
+  .j-bar #jMonthBtn { flex: 1; justify-content: center; }
+  /* summary tiles: one per row */
+  .dash-stats, .as-tiles { grid-template-columns: 1fr !important; }
+  /* add-by-typing boxes: [+ input] / pickers / [저장 — full width] */
+  .todo-add .form-save, .log-add .form-save { order: 9; flex: 1 1 100%; width: 100%; justify-content: center; height: 36px; }
+  .todo-add .cat-pick, .todo-add .proj-pick, .todo-add .ta-due { flex: 1 1 0; min-width: 0; justify-content: center; }
+  /* cards: a little less inner padding, so the content gets the width */
+  .card, .jd-card { padding-left: 14px !important; padding-right: 14px !important; }
+  /* sleep: 잔 시각 / 일어난 시각 each on its own full row */
+  .j-sleep { display: grid !important; grid-template-columns: 24px 1fr; gap: 8px 8px; align-items: center; }
+  .j-sleep .j-sl-dash { display: none; }
+  .j-sleep .j-t { width: 100% !important; box-sizing: border-box; }
+  .j-sleep .j-sleep-len { grid-column: 1 / -1; }
+  /* the list (home): one item per row */
+  .fc-phoneList-view .fc-list-event-time { width: 92px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .fc-phoneList-view .ti-time { display: none !important; }
+  .fc-phoneList-view .ti { display: flex; align-items: center; gap: 8px; border: 0 !important; padding: 0 !important; margin: 0 !important; }
+  .fc-phoneList-view .ti .ti-title, .fc-phoneList-view .pl-t { font-weight: 600; white-space: normal; }
+  .fc-phoneList-view .pl-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+}
+/* list view colours (dark / light themes) */
+.fc .fc-list { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.fc .fc-list-day-cushion { background: var(--panel-2); padding: 8px 14px; }
+.fc .fc-list-day-text, .fc .fc-list-day-side-text { color: var(--text); font-weight: 700; text-decoration: none; }
+.fc .fc-list-event td { border-color: var(--line-soft, var(--line)); padding: 10px 8px; vertical-align: middle; }
+.fc .fc-list-event:hover td { background: var(--panel-2); }
+.fc .fc-list-event-graphic { padding-right: 4px !important; }
+.fc .fc-list-empty { background: transparent; color: var(--text-3); }
+.fc .fc-list-day.fc-day-today .fc-list-day-cushion { background: color-mix(in srgb, var(--accent) 22%, var(--panel-2)); }
+.fc .fc-list-table td, .fc .fc-list-table th { border-left: 0; border-right: 0; }
+.fc .fc-list-sticky .fc-list-day > * { background: var(--panel); }
+@media (max-width: 760px) {
+  /* list (home): a to-do / record row = [☐ title] on one line */
+  .fc-phoneList-view .ti, .fc-phoneList-view .ti.ti-timed { display: flex !important; flex-flow: row nowrap !important; align-items: center; gap: 8px; }
+  .fc-phoneList-view .ti::before { display: none !important; }
+  .fc-phoneList-view .ti .ti-title { flex: 1 1 auto !important; width: auto !important; min-width: 0; }
+  /* diary bar: [오늘 ‹ date ›] on its own row, then [한 달 모아보기] [⚙] */
+  .j-bar .datenav { flex: 1 1 calc(100% - 70px) !important; }
+  /* ledger: 수입 / 지출 / 남은 돈 one per row, label left · amount right */
+  .sm-stats { grid-template-columns: 1fr !important; }
+  .sm-stats .sm-stat { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .js-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .js-opts > * { flex: 1 1 auto; }
+  .js-opts .segmented { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; flex: 1 1 100%; }
+  .js-opts .dd, .js-opts .dd > button { justify-content: center; }
+}
+@media (max-width: 760px) {
+  .j-bar .datenav { flex: 1 1 calc(100% - 116px) !important; }
+  .sm-stats .sm-stat { flex-direction: row !important; padding-left: 14px; padding-right: 14px; }
+  .js-add .form-save { flex: 1 1 100%; width: 100%; height: 36px; justify-content: center; }
+}
+@media (max-width: 760px) {
+  .js-add { flex-wrap: nowrap !important; }
+  .js-add .form-save { flex: none !important; width: 100%; align-self: stretch; }
+  /* dashboard progress: name + D-day on top, bar · count · % under it */
+  .dash-prog > .link, .dash-prog > li { flex-wrap: wrap; row-gap: 6px; }
+  .dash-prog .dp-name { flex: 1 1 calc(100% - 64px) !important; min-width: 0; }
+  .dash-prog .dp-bar { flex: 1 1 0 !important; min-width: 0; }
+}
