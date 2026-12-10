@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scheduler</title>
+  <script>
+    // apply the saved theme before first paint (no flash)
+    (function () {
+      var t = null;
+      try { t = JSON.parse(localStorage.getItem("scheduler.theme")); } catch (e) {}
+      if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+      var a = null;
+      try { a = JSON.parse(localStorage.getItem("scheduler.accent")); } catch (e) {}
+      if (a) document.documentElement.style.setProperty("--accent-user", a);
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f1320">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/ko.global.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <div class="brand-name">Scheduler</div>
+          <div class="brand-sub" id="accountEmail">Google Calendar</div>
+        </div>
+      </div>
+
+      <button type="button" class="flip-clock" id="flipClock" title="누르면 캘린더가 오늘로 이동해요"></button>
+
+      <button class="btn-primary new-btn" id="newEventBtn"><span>＋</span> 새 일정</button>
+
+      <section class="mini" id="mini"></section>
+
+      <section class="panel side-half" id="projPanel">
+        <div class="panel-head">
+          <div class="panel-title">프로젝트 진행률<span class="count" id="projCount"></span></div>
+          <button type="button" class="mini-add" id="sideNewProject" title="새 프로젝트">＋</button>
+        </div>
+        <ul class="proj-side" id="projSide"></ul>
+      </section>
+
+      <section class="panel today-panel side-half">
+        <div class="panel-title">오늘 <span id="todayLabel"></span></div>
+        <div class="side-rt hidden" id="sideRoutines"></div>
+        <ul class="agenda" id="todayList"></ul>
+      </section>
+
+      <div class="sidebar-foot">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncText">연결 중…</span>
+        <button class="link-btn" id="logoutBtn" title="로그아웃">로그아웃</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <nav class="topbar">
+        <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="메뉴" title="메뉴">☰</button>
+        <div class="tabs" id="tabs">
+          <button data-tab="calendar" title="캘린더 (1)"><span class="tab-ico">📅</span>캘린더</button>
+          <button data-tab="projects" title="프로젝트·할 일 (2)"><span class="tab-ico">✅</span>프로젝트·할 일</button>
+          <button data-tab="memo" title="메모 모아보기 (3)"><span class="tab-ico">📄</span>메모 모아보기</button>
+          <button data-tab="journal" title="다이어리 (4)"><span class="tab-ico">📔</span>다이어리</button>
+        </div>
+        <div class="right">
+          <button class="icon-btn theme-btn" id="themeBtn" title="라이트/다크 전환"></button>
+          <button class="icon-btn" id="refreshBtn" title="새로고침 (R)">⟳</button>
+        </div>
+      </nav>
+
+      <!-- calendar page -->
+      <section class="page" id="page-calendar">
+        <header class="toolbar">
+          <div class="nav">
+            <button class="btn-ghost" id="todayBtn">오늘</button>
+            <div class="datenav">
+              <button class="icon-btn" id="prevBtn" aria-label="이전">‹</button>
+              <h1 class="title dn-title" id="title"></h1>
+              <button class="icon-btn" id="nextBtn" aria-label="다음">›</button>
+            </div>
+          </div>
+          <span class="spacer"></span>
+          <div class="segmented" id="viewSwitch">
+            <button data-view="dayGridMonth" title="월 (M)">월</button>
+            <button data-view="timeGridWeek" title="주 (W)">주</button>
+            <button data-view="fourDay" title="4일 (4) · 오늘은 두 번째 칸">4일</button>
+            <button data-view="timeGridDay" title="일 (D)">일</button>
+            <button data-view="agenda" title="이번 주 일정을 날짜별 목록으로 보기 (L)">목록</button>
+          </div>
+          <div class="layer-toggles" id="calLayers" title="캘린더에 보일 항목 (각각 켜고 끄기)">
+            <button type="button" data-layer="ev" title="구글 캘린더 일정 보이기/숨기기"><i class="lk lk-ev"></i>일정</button>
+            <button type="button" data-layer="todo" title="할 일 보이기/숨기기"><i class="lk lk-todo"></i>할 일</button>
+            <button type="button" data-layer="log" title="기록 보이기/숨기기"><i class="lk lk-log"></i>기록</button>
+          </div>
+          <button type="button" class="btn-toggle cal-memo-btn" id="calMemoBtn" title="할 일·기록 메모를 오른쪽에 모아 보기 (Esc로 닫기)">📄 메모 모아보기</button>
+          <div class="cal-menu-wrap hidden">
+            <button type="button" class="btn-ghost cal-menu-btn" id="calMenuBtn" title="보일 구글 캘린더 고르기">캘린더 <span class="count" id="calCount"></span> ▾</button>
+            <div class="cal-menu hidden" id="calMenu"><ul class="cal-list" id="calList"></ul></div>
+          </div>
+          <button type="button" class="icon-btn settings-btn" id="calSettingsBtn" title="설정 (강조 색)">⚙</button>
+        </header>
+        <div class="calendar-wrap">
+          <div id="calendar"></div>
+          <aside class="day-side hidden" id="daySide"></aside>
+          <aside class="cal-memo" id="calMemo" aria-label="메모 모아보기"></aside>
+        </div>
+      </section>
+
+      <!-- projects & to-dos page (stored only in this app) -->
+      <section class="page hidden" id="page-projects">
+        <div class="pj">
+          <header class="pj-bar">
+            <div class="segmented j-mode" id="pjMode">
+              <button type="button" data-v="items">☑ 할 일</button>
+              <button type="button" data-v="proj">📁 프로젝트</button>
+              <button type="button" data-v="dash">📊 대시보드</button>
+            </div>
+            <span class="spacer"></span>
+            <div class="pj-tools" id="pjTools"></div>
+            <button type="button" class="btn-primary small" id="newProjectBtn">＋ 새 프로젝트</button>
+            <button type="button" class="icon-btn settings-btn" id="settingsBtn" title="설정 (할 일 카테고리)">⚙</button>
+          </header>
+          <div id="projTop"></div>
+          <div class="pj-sheet" id="projMain"></div>
+        </div>
+      </section>
+
+      <!-- memo page: every memo gathered (written anywhere, managed here) -->
+      <section class="page hidden" id="page-memo">
+        <div class="pj memo-page">
+          <div class="pj-items" id="memoTop"></div>
+        </div>
+      </section>
+
+      <!-- journal page (stored only in this app, never sent to Google) -->
+      <section class="page hidden" id="page-journal">
+        <div class="jr">
+          <header class="pj-bar j-bar">
+            <div class="segmented j-mode" id="jMode">
+              <button type="button" data-m="diary">📔 일기</button>
+              <button type="button" data-m="routine">🔁 루틴</button>
+              <button type="button" data-m="money">💰 가계부</button>
+            </div>
+            <button class="btn-ghost" id="jToday">오늘</button>
+            <div class="datenav">
+              <button class="icon-btn" id="jPrev" aria-label="전날">‹</button>
+              <h1 class="title j-title dn-title" id="jTitle"></h1>
+              <button class="icon-btn" id="jNext" aria-label="다음날">›</button>
+            </div>
+            <span class="spacer"></span>
+            <span class="j-saved" id="jSaved"></span>
+            <button type="button" class="btn-toggle small j-month-btn" id="jMonthBtn" title="이 달의 오늘의 구절 · 노래 · 감정 · 수면 · 컨디션을 한눈에">📅 한 달 모아보기</button>
+            <button type="button" class="icon-btn settings-btn" id="jSettingsBtn" title="설정 (결제 수단 · 지출 분류)">⚙</button>
+          </header>
+          <!-- diary: [tray | 문장·감정 | 수면·컨디션] over [time grid | 자유 메모]; names and on/off from 설정 › 일기 -->
+          <!-- routines: this week's check grid | rate + 8-week chart -->
+          <div class="j-pane j-routine hidden" id="jRoutine"></div>
+          <div class="j-pane j-diary" id="jDiary">
+            <div class="jd-col jd-left">
+              <div class="jt-tray" id="jTray"></div>
+              <div class="jt-box" id="jTT"></div>
+            </div>
+            <!-- what you write: Enter = new line, Ctrl+Enter saves -->
+            <section class="jd-card jd-input" id="jInput">
+              <div class="j-pair"><!-- 오늘의 구절 | 오늘의 노래: their rows line up (From next to From) -->
+              <div class="jsec" data-sec="line">
+                <div class="jsec-t jsec-name">오늘의 구절</div>
+                <label class="jsub">구절</label>
+                <textarea class="input j-area j-line" id="jLine" rows="1" maxlength="400" placeholder="가사, 대사, 문장"></textarea>
+                <label class="jsub">From</label>
+                <input class="input j-from" id="jFrom" maxlength="80" placeholder="노래, 책, 영화, 사람" autocomplete="off">
+              </div>
+              <div class="jsec" data-sec="song">
+                <div class="jsec-t jsec-name">오늘의 노래</div>
+                <label class="jsub">제목</label>
+                <input class="input j-song" id="jSong" maxlength="80" placeholder="노래 제목" autocomplete="off">
+                <label class="jsub">From</label>
+                <input class="input j-from" id="jSongFrom" maxlength="80" placeholder="가수, 앨범" autocomplete="off">
+              </div>
+              </div>
+              <div class="jsec" data-sec="sleep">
+                <div class="jsec-t jsec-name">수면 · 컨디션</div>
+                <div class="j-sleep">
+                  <span class="j-sl-ico" title="잔 시각">🌙</span><input class="input j-t" id="jBed" maxlength="5" placeholder="23:30" autocomplete="off" title="잔 시각">
+                  <span class="j-sl-dash">—</span>
+                  <span class="j-sl-ico" title="일어난 시각">☀️</span><input class="input j-t" id="jWake" maxlength="5" placeholder="07:00" autocomplete="off" title="일어난 시각">
+                  <span class="j-sleep-len" id="jSleepLen"></span>
+                </div>
+                <div class="j-cm-row">
+                  <div class="j-cond-row"><label class="jsub">컨디션</label><span class="j-stars" id="jCond"></span><span class="j-cond-num muted" id="jCondNum"></span></div>
+                  <div class="j-mood-sub" data-sec="mood">
+                    <label class="jsub jsec-name">감정</label>
+                    <div class="moods" id="jMoods"></div>
+                  </div>
+                </div>
+                <div class="j-tags" id="jTags"></div>
+              </div>
+              <div class="jsec jd-free" data-sec="free">
+                <div class="jsec-t jsec-name">자유 메모</div>
+                <textarea class="input j-area j-text" id="jText" rows="4" placeholder="오늘 있었던 일, 실험 메모, 생각… 자유롭게 적어 보세요. (Enter 줄바꿈 · Ctrl+Enter 저장)&#10;이 일기는 내 데이터 폴더(OneDrive)에 저장돼 내 PC들끼리 공유되고, 구글 캘린더에는 올라가지 않아요."></textarea>
+                <div class="j-keyhint muted">Enter 저장 · Ctrl+Enter 줄바꿈</div>
+              </div>
+            </section>
+            <!-- the day written up as a diary; it changes when something is saved -->
+            <section class="jd-card jd-preview" id="jPreview"></section>
+          </div>
+          <div class="j-pane j-monthview hidden" id="jMonthView"></div>
+          <div class="j-pane j-ledger hidden" id="jLedger">
+            <aside class="split-list journal-side">
+              <section class="j-money" id="jMoney"></section>
+            </aside>
+            <div class="jl-main">
+              <div class="jl-top">
+                <section class="j-spend" id="jSpend"></section>
+                <section class="j-summary" id="jSummary"></section>
+              </div>
+              <section class="jm-month" id="jMonthCal"></section>
+            </div>
+          </div>
+          <div class="j-pane j-assets hidden" id="jAssets"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- event editor -->
+  <div class="overlay hidden" id="modalOverlay">
+    <form class="modal" id="eventForm" autocomplete="off">
+      <div class="modal-color-bar" id="modalBar"></div>
+      <div class="segmented kind-seg" id="fKind" title="무엇을 넣을까요?">
+        <button type="button" data-k="event"><i class="lk lk-ev"></i>일정</button>
+        <button type="button" data-k="todo"><i class="lk lk-todo"></i>할 일</button>
+        <button type="button" data-k="log"><i class="lk lk-log"></i>기록</button>
+      </div>
+      <input class="title-input" id="fTitle" placeholder="제목 추가" maxlength="300">
+
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="fAllDay"><span></span><span id="fAllDayLbl">종일</span></label>
+        <span class="rep-holder ev-only" id="fRepeatHolder"></span>
+        <input type="hidden" id="fRepeat">
+        <label class="switch hidden" id="fDoneWrap"><input type="checkbox" id="fDone"><span></span><span class="sw-lbl">완료</span></label>
+      </div>
+      <div class="rep-custom hidden ev-only" id="repCustom"></div>
+
+      <div class="time-grid">
+        <span class="lbl">시작</span>
+        <input type="hidden" id="fStartDate"><button type="button" class="input date-btn" id="fStartDateBtn"></button>
+        <input id="fStartTime" class="input time t24" maxlength="5" autocomplete="off" spellcheck="false" placeholder="09:00">
+        <span class="lbl">종료</span>
+        <input type="hidden" id="fEndDate"><button type="button" class="input date-btn" id="fEndDateBtn"></button>
+        <input id="fEndTime" class="input time t24" maxlength="5" autocomplete="off" spellcheck="false" placeholder="10:00">
+      </div>
+
+      <div class="field ev-only">
+        <span class="lbl">캘린더</span>
+        <select id="fCalendar" class="select"></select>
+      </div>
+
+      <div class="field ev-only">
+        <span class="lbl">색상</span>
+        <div class="swatches" id="fColors"></div>
+      </div>
+
+      <div class="field">
+        <span class="lbl">프로젝트</span>
+        <input id="fProject" class="input" placeholder="프로젝트 선택 또는 새로 입력" list="projectList" maxlength="80">
+        <datalist id="projectList"></datalist>
+      </div>
+
+      <div class="field top">
+        <span class="lbl">메모</span>
+        <textarea id="fDesc" class="input" rows="3" placeholder="설명 추가"></textarea>
+      </div>
+
+      <p class="note hidden" id="recurNote">반복 일정이에요. 저장하거나 삭제할 때 이 일정만 / 이후 모두 / 전체 중에서 골라요.</p>
+
+      <div class="ed-links">
+        <a class="link-btn hidden" id="openGoogle" target="_blank" rel="noopener">구글 캘린더에서 열기 ↗</a>
+        <button type="button" class="link-btn hidden" id="openInMemo">📄 메모 모아보기에서 보기 ›</button>
+        <button type="button" class="link-btn hidden" id="openInProj">프로젝트에서 보기 ›</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-danger hidden" id="deleteBtn">삭제</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn-ghost" id="cancelBtn">취소</button>
+        <button type="submit" class="btn-primary" id="saveBtn" title="저장 (Ctrl+Enter)">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- first-run setup -->
+  <div class="overlay hidden" id="setup">
+    <div class="setup-card">
+      <div class="brand-mark big">S</div>
+      <h2 id="setupTitle">구글 캘린더 연결</h2>
+      <p id="setupText"></p>
+      <div class="setup-actions" id="setupActions"></div>
+      <p class="setup-err" id="setupErr"></p>
+      <p class="setup-keep">프로젝트 · 할 일 · 기록 · 지출은 내 데이터 폴더에 그대로 남아 있어요.<br>다른 계정으로 로그인해도 사라지지 않아요.</p>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <div class="busy-bar" id="busyBar" aria-live="polite"><i class="busy-line"></i><span class="busy-pill"><i class="busy-spin"></i><span class="busy-text"></span></span></div>
+
+  <script src="mock.js"></script>
+  <script src="config.js"></script>
+  <script src="cloud.js"></script>
+  <script src="web.js"></script>
+  <script src="app.js"></script>
+  <script src="workspace.js"></script>
+</body>
+</html>
