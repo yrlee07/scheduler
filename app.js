@@ -578,6 +578,8 @@ function openEditor(data) {
   $("fDone").checked = !!data.done;
   $("openInProj").classList.toggle("hidden", !localRef);
   $("openInMemo").classList.toggle("hidden", !localRef);
+  $("openInMemoSub").textContent = data.logRef ? "이 기록 메모 열기" : "이 할 일 메모 열기";
+  $("openInProjSub").textContent = data.project || "할 일 목록에서 보기";
   setEditKind(data.logRef ? "log" : data.todoRef ? "todo" : isNew && data.kind ? data.kind : "event");
 
   $("modalOverlay").classList.remove("hidden");
@@ -1917,4 +1919,37 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     watch($p("calendar"), { childList: true, subtree: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+
+/* Sliding highlight: every segmented control and tab bar moves its highlight across like a toggle,
+   also when the group is drawn again (it starts where that group's highlight last was) */
+(function () {
+  const last = new Map();
+  const btns = (g) => [...g.children].filter((c) => c.tagName === "BUTTON");
+  const keyOf = (g) => g.id || g.className.replace(/\bsl(-still)?\b/g, "").trim() + ":" + btns(g).map((b) => b.textContent.trim()).join("|");
+  const same = (a, b) => a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+  function place(g, animate) {
+    let th = g.querySelector(":scope > .slide-thumb");
+    if (!th) { th = document.createElement("i"); th.className = "slide-thumb"; th.setAttribute("aria-hidden", "true"); g.prepend(th); g.classList.add("sl"); }
+    if (!g.offsetWidth) return;
+    const act = btns(g).find((b) => b.classList.contains("active") && b.offsetWidth);
+    if (!act) { th.style.opacity = "0"; th._r = null; return; }
+    const ul = g.classList.contains("j-mode");
+    const r = { x: act.offsetLeft, y: ul ? act.offsetTop + act.offsetHeight - 2 : act.offsetTop, w: act.offsetWidth, h: ul ? 2 : act.offsetHeight };
+    const k = keyOf(g), prev = last.get(k), cur = th._r;
+    last.set(k, r);
+    if (same(cur, r)) return;
+    const set = (q) => { th.style.transform = `translate(${q.x}px, ${q.y}px)`; th.style.width = q.w + "px"; th.style.height = q.h + "px"; th._r = q; };
+    const still = (q) => { g.classList.add("sl-still"); set(q); th.style.opacity = "1"; void th.offsetWidth; g.classList.remove("sl-still"); };
+    if (!ul) th.style.borderRadius = getComputedStyle(act).borderRadius;
+    const start = cur || (animate ? prev : null); // a group drawn again starts where its highlight last was
+    if (!start || same(start, r)) { still(r); return; }
+    if (!cur) still(start);
+    set(r);
+  }
+  const placeAll = (animate) => document.querySelectorAll(".segmented, .tabs").forEach((g) => place(g, animate));
+  new MutationObserver(() => placeAll(true)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  addEventListener("resize", () => placeAll(false));
+  if (document.fonts) document.fonts.ready.then(() => placeAll(false));
+  placeAll(false);
 })();

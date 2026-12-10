@@ -288,8 +288,13 @@
 
       <div class="ed-links">
         <a class="link-btn hidden" id="openGoogle" target="_blank" rel="noopener">구글 캘린더에서 열기 ↗</a>
-        <button type="button" class="link-btn hidden" id="openInMemo">📄 메모 모아보기에서 보기 ›</button>
-        <button type="button" class="link-btn hidden" id="openInProj">프로젝트에서 보기 ›</button>
+      </div>
+      <div class="ed-jump">
+        <div class="ed-jump-l">바로 가기</div>
+        <div class="ed-jump-row">
+          <button type="button" class="jump-card hidden" id="openInMemo" title="메모 모아보기 탭에서 열기"><span class="jc-ic">📄</span><span class="jc-t"><b>메모 모아보기</b><small id="openInMemoSub">이 할 일 메모 열기</small></span><span class="jc-go">›</span></button>
+          <button type="button" class="jump-card hidden" id="openInProj" title="프로젝트·할 일 탭에서 열기"><span class="jc-ic">✅</span><span class="jc-t"><b>프로젝트</b><small id="openInProjSub">프로젝트 없음</small></span><span class="jc-go">›</span></button>
+        </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-danger hidden" id="deleteBtn">삭제</button>
