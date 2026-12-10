@@ -3474,7 +3474,7 @@
         <div class="js-head"><span class="panel-title">${isToday ? "오늘" : "이날"} 쓴 돈</span><b class="js-total">${won(sumOf(day))}</b><span class="js-cards"></span>${inSum ? `<span class="js-in-sum">수입 +${won(inSum)}</span>` : ""}</div>
         <form class="js-add${entryKind === "in" ? " is-in" : ""}">
           <div class="js-opts"><div class="js-toggle${shownKind === "in" ? " in" : ""}" title="지출 ⇄ 수입 (Tab으로 고르고 Space · ← →로 바꾸기)"><i class="jt-thumb"></i><button type="button" data-k="out">지출</button><button type="button" data-k="in">수입</button></div></div>
-          <div class="js-line"><input class="js-amt-in" inputmode="decimal" placeholder="금액" maxlength="20" autocomplete="off"><input class="js-input" placeholder="${entryKind === "in" ? "어디서 들어왔나요 (월급, 용돈…)" : "어디에 썼나요 (점심, 커피, 택시…)"}" maxlength="80" autocomplete="off"></div>
+          <div class="js-line"><input class="js-amt-in" inputmode="decimal" placeholder="금액" maxlength="20" autocomplete="off"><input class="js-input" placeholder="${entryKind === "in" ? "상세 수입처를 기록해요" : "상세 지출처를 기록해요"}" maxlength="80" autocomplete="off"></div>
         </form>
       </div><ul class="js-list"></ul>`;
     const chips = box.querySelector(".js-cards");
