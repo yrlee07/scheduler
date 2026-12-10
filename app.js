@@ -972,6 +972,7 @@ function buildCalendar() {
         // every row: [bar][13px slot: checkbox for a to-do, blank otherwise][time][title], so titles line up across kinds
         w.innerHTML = (x.kind === "todo" ? '<span class="ti-check" title="완료 표시"></span>' : '<span class="ti-mark"></span>') + (arg.event.allDay ? "" : '<span class="ti-time"></span>') + '<span class="ti-title"></span>';
         w.querySelector(".ti-title").textContent = arg.event.title;
+        if (x.bundle) { const g = document.createElement("small"); g.className = "ti-bundle"; g.textContent = x.bundle; w.querySelector(".ti-title").appendChild(g); } // which bundle the to-do belongs to
         if (!arg.event.allDay) { w.querySelector(".ti-time").textContent = hm(arg.event.start); w.style.setProperty("--c", x.color); w.classList.add("ti-timed"); }
         return { domNodes: [w] };
       }
