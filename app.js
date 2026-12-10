@@ -1079,6 +1079,8 @@ function upOne() {
   if (popup) { closePopup(); return true; }
   if (document.querySelector(".dd-menu")) { document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); document.body.click(); if (!document.querySelector(".dd-menu")) return true; document.querySelectorAll(".dd-menu").forEach((m) => m.remove()); return true; }
   if (open("modalOverlay")) { closeEditor(); return true; }
+  if (window.phoneSheetOpen && phoneSheetOpen()) { phoneCloseSheets(); return true; }
+  if (document.querySelector(".ph-pop, li.todo.sw-open")) { document.querySelectorAll(".ph-pop").forEach((m) => m.remove()); document.querySelectorAll("li.todo.sw-open").forEach((li) => li.classList.remove("sw-open")); return true; }
   if (document.body.classList.contains("side-open")) { document.body.classList.remove("side-open"); return true; }
   if (window.Workspace && Workspace.back && Workspace.back()) return true;
   if (window.Workspace && Workspace.tab !== "calendar") { goHome(); return true; }
@@ -1574,3 +1576,340 @@ function buildFlipClock() {
   box.onclick = () => { if (window.Workspace && Workspace.tab !== "calendar") Workspace.showTab("calendar"); if (calendar) goToday(); };
 }
 document.addEventListener("DOMContentLoaded", buildFlipClock);
+
+/* ================= phone layout (≤ 760px): one-line top bar · ⋯ sheet · ＋ button · bottom sheets · swipe rows ================= */
+(() => {
+  const $p = (id) => document.getElementById(id);
+  const curTab = () => (window.Workspace && Workspace.tab) || "calendar";
+  const shown = (el) => !!(el && el.offsetParent);
+  // move an element somewhere else and back (a comment marks its home)
+  function park(el, into) {
+    if (!el || el._home) return;
+    el._home = document.createComment("home");
+    el.parentNode.insertBefore(el._home, el);
+    into.appendChild(el);
+  }
+  function unpark(el) {
+    if (!el || !el._home) return;
+    if (el._home.isConnected) el._home.parentNode.insertBefore(el, el._home);
+    else el.remove();
+    el._home.remove(); el._home = null;
+  }
+
+  let ui = null;
+  function build() {
+    if (ui) return ui;
+    const top = document.querySelector(".topbar");
+    const bar = document.createElement("div");
+    bar.className = "ph-bar";
+    top.insertBefore(bar, $p("tabs"));
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button"; moreBtn.className = "icon-btn ph-more-btn"; moreBtn.textContent = "⋯"; moreBtn.title = "더보기";
+    top.appendChild(moreBtn);
+    const dim = document.createElement("div");
+    dim.className = "ph-dim hidden";
+    const more = document.createElement("div");
+    more.className = "ph-sheet ph-more hidden";
+    more.innerHTML = '<div class="ph-handle"></div><div class="ph-more-body"></div>';
+    const add = document.createElement("div");
+    add.className = "ph-sheet ph-add hidden";
+    add.innerHTML = '<div class="ph-handle"></div><div class="ph-add-head"><b class="ph-add-t"></b><div class="segmented ph-kind"></div><button type="button" class="link-btn ph-close">취소</button></div><div class="ph-add-body"></div>';
+    const fab = document.createElement("button");
+    fab.type = "button"; fab.className = "ph-fab hidden"; fab.textContent = "＋"; fab.title = "추가";
+    document.body.append(dim, more, add, fab);
+    const sections = {};
+    [["calendar", "캘린더"], ["projects", "할 일 · 프로젝트"], ["journal", "다이어리"], ["all", "화면"]].forEach(([k, l]) => {
+      const s = document.createElement("section");
+      s.className = "ph-sec"; s.dataset.tab = k;
+      s.innerHTML = `<div class="ph-sec-t">${l}</div><div class="ph-sec-b"></div>`;
+      more.querySelector(".ph-more-body").appendChild(s);
+      sections[k] = s.querySelector(".ph-sec-b");
+    });
+    moreBtn.onclick = () => openMore();
+    dim.onclick = () => closeAll();
+    add.querySelector(".ph-close").onclick = () => closeAll();
+    fab.onclick = () => fabAction();
+    // a form sent from the sheet closes it (the list below is drawn again)
+    add.addEventListener("submit", () => setTimeout(() => { if (!add.classList.contains("hidden")) closeAll(); }, 60));
+    ui = { top, bar, moreBtn, dim, more, add, fab, sections };
+    return ui;
+  }
+
+  const PARK = {
+    calendar: ["todayBtn", "calLayers", "calMemoBtn", ".cal-menu-wrap", "calSettingsBtn"],
+    projects: ["settingsBtn"],
+    journal: ["jMonthBtn", "jSettingsBtn"],
+    all: ["themeBtn", "refreshBtn"],
+  };
+  const pick = (k) => (k.startsWith(".") ? document.querySelector(k) : $p(k));
+  let on = false;
+  const TAB_SHORT = { projects: "할 일", memo: "메모" };
+  function enter() {
+    if (on) return; on = true;
+    build();
+    Object.entries(PARK).forEach(([t, ids]) => ids.forEach((k) => park(pick(k), ui.sections[t])));
+    document.querySelectorAll("#tabs button").forEach((b) => {
+      const tn = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (tn && TAB_SHORT[b.dataset.tab]) { b._full = tn.textContent; tn.textContent = TAB_SHORT[b.dataset.tab]; }
+    });
+    document.body.classList.add("ph");
+    refresh();
+  }
+  function leave() {
+    if (!on) return; on = false;
+    closeAll();
+    Object.values(PARK).flat().forEach((k) => unpark(pick(k)));
+    document.querySelectorAll("#tabs button").forEach((b) => {
+      const tn = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (tn && b._full) tn.textContent = b._full;
+    });
+    document.body.classList.remove("ph");
+    ui.fab.classList.add("hidden");
+  }
+
+  /* ---- the one-line top bar ---- */
+  const navBtn = (txt, fn, cls = "") => { const b = document.createElement("button"); b.type = "button"; b.className = "ph-nav " + cls; b.textContent = txt; b.onclick = fn; return b; };
+  function pill(txt, fn) { const b = document.createElement("button"); b.type = "button"; b.className = "ph-pill"; b.textContent = txt; b.onclick = fn; return b; }
+  function viewMenu(anchor) {
+    const items = [...document.querySelectorAll("#viewSwitch button")].filter((b) => !b.classList.contains("hidden") && getComputedStyle(b).display !== "none");
+    popMenu(anchor, items.map((b) => ({ label: b.textContent.trim(), on: b.classList.contains("active"), fn: () => b.click() })));
+  }
+  function popMenu(anchor, items) {
+    document.querySelectorAll(".ph-pop").forEach((m) => m.remove());
+    const m = document.createElement("div");
+    m.className = "ph-pop";
+    items.forEach((it) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = it.label; b.className = it.on ? "on" : "";
+      b.onclick = () => { m.remove(); it.fn(); };
+      m.appendChild(b);
+    });
+    document.body.appendChild(m);
+    const r = anchor.getBoundingClientRect();
+    m.style.top = r.bottom + 6 + "px";
+    m.style.right = Math.max(8, innerWidth - r.right) + "px";
+    setTimeout(() => document.addEventListener("pointerdown", function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener("pointerdown", off, true); } }, true));
+  }
+  function drawBar() {
+    const bar = ui.bar, t = curTab();
+    bar.innerHTML = "";
+    const mid = document.createElement("div");
+    mid.className = "ph-mid";
+    if (t === "calendar") {
+      mid.append(navBtn("‹", () => $p("prevBtn").click()), Object.assign(document.createElement("b"), { className: "ph-title", textContent: $p("title").textContent }), navBtn("›", () => $p("nextBtn").click()));
+      bar.appendChild(mid);
+      const act = document.querySelector("#viewSwitch button.active");
+      const v = pill((act ? act.textContent.trim() : "보기") + " ▾", (e) => viewMenu(e.currentTarget));
+      bar.appendChild(v);
+    } else if (t === "journal") {
+      mid.append(navBtn("‹", () => $p("jPrev").click()), Object.assign(document.createElement("b"), { className: "ph-title", textContent: $p("jTitle").textContent }), navBtn("›", () => $p("jNext").click()));
+      bar.appendChild(mid);
+      if (shown($p("jToday")) || $p("jToday")) bar.appendChild(pill("오늘", () => $p("jToday").click()));
+    } else if (t === "projects") {
+      const name = document.querySelector("#projMain .pd-name");
+      if (name && shown(document.querySelector("#projMain .pd-head"))) {
+        mid.classList.add("left");
+        const dot = document.querySelector("#projMain .pd-color");
+        mid.append(navBtn("‹", () => Workspace.back(), "back"));
+        const ttl = Object.assign(document.createElement("b"), { className: "ph-title", textContent: name.value });
+        if (dot) ttl.style.setProperty("--c", getComputedStyle(dot).backgroundColor);
+        ttl.classList.add("dot");
+        mid.appendChild(ttl);
+      } else {
+        mid.classList.add("left");
+        const act = document.querySelector("#pjMode button.active");
+        mid.appendChild(Object.assign(document.createElement("b"), { className: "ph-title", textContent: act ? act.textContent.replace(/^\S+\s/, "") : "할 일" }));
+      }
+      bar.appendChild(mid);
+    } else {
+      mid.classList.add("left");
+      mid.appendChild(Object.assign(document.createElement("b"), { className: "ph-title", textContent: "메모 모아보기" }));
+      bar.appendChild(mid);
+    }
+    // ⋯ shows only this tab's section (and the common one)
+    ui.more.querySelectorAll(".ph-sec").forEach((s) => s.classList.toggle("hidden", !(s.dataset.tab === t || s.dataset.tab === "all") || !s.querySelector(".ph-sec-b").children.length));
+  }
+
+  /* ---- ＋ ---- */
+  function fabTarget() {
+    const t = curTab();
+    if (t === "calendar") return { fn: () => $p("newEventBtn").click() };
+    if (t === "journal") {
+      const f = document.querySelector("#jSpend .js-add");
+      return shown($p("jLedger")) && f ? { forms: [["지출 · 수입", f]], title: "가계부" } : null;
+    }
+    if (t === "projects") {
+      if (shown(document.querySelector("#projMain .pd-head"))) {
+        const f = document.querySelector("#projMain .pd-todo .todo-add"), l = document.querySelector("#projMain .log-card .log-add");
+        return f ? { forms: [["할 일", f], ...(l ? [["기록", l]] : [])], title: "새로 추가" } : null;
+      }
+      const mode = document.querySelector("#pjMode button.active");
+      const v = mode && mode.dataset.v;
+      if (v === "proj") return shown($p("newProjectBtn")) || $p("newProjectBtn") ? { fn: () => $p("newProjectBtn").click() } : null;
+      if (v === "items") {
+        const f = document.querySelector("#projTop .it-card .todo-add:not(.log-add)"), l = document.querySelector("#projTop .log-add");
+        return f ? { forms: [["할 일", f], ...(l ? [["기록", l]] : [])], title: "새로 추가" } : null;
+      }
+    }
+    return null;
+  }
+  function fabAction() {
+    const x = fabTarget();
+    if (!x) return;
+    if (x.fn) return x.fn();
+    openAdd(x.title, x.forms);
+  }
+  let addForms = [];
+  function openAdd(title, forms) {
+    closeAll();
+    addForms = forms.map(([, f]) => f);
+    const body = ui.add.querySelector(".ph-add-body"), seg = ui.add.querySelector(".ph-kind");
+    ui.add.querySelector(".ph-add-t").textContent = forms.length > 1 ? "" : title;
+    seg.innerHTML = "";
+    seg.classList.toggle("hidden", forms.length < 2);
+    const show = (i) => {
+      forms.forEach(([, f], j) => f.classList.toggle("ph-off", j !== i));
+      seg.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", j === i));
+      const inp = forms[i][1].querySelector("input.ta-input, input.js-input, input");
+      if (inp) setTimeout(() => inp.focus(), 60);
+    };
+    forms.forEach(([l], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = l; b.onclick = () => show(i); seg.appendChild(b); });
+    forms.forEach(([, f]) => park(f, body));
+    ui.dim.classList.remove("hidden"); ui.add.classList.remove("hidden");
+    show(0);
+  }
+  function openMore() {
+    closeAll();
+    drawBar();
+    ui.dim.classList.remove("hidden"); ui.more.classList.remove("hidden");
+  }
+  function closeAll() {
+    if (!ui) return;
+    addForms.forEach((f) => { f.classList.remove("ph-off"); unpark(f); });
+    addForms = [];
+    if (document.activeElement && ui.add.contains(document.activeElement)) document.activeElement.blur();
+    ui.dim.classList.add("hidden"); ui.more.classList.add("hidden"); ui.add.classList.add("hidden");
+    document.querySelectorAll(".ph-pop").forEach((m) => m.remove());
+  }
+  window.phoneSheetOpen = () => !!(ui && (!ui.add.classList.contains("hidden") || !ui.more.classList.contains("hidden")));
+  window.phoneCloseSheets = closeAll;
+
+  /* ---- 오늘 요약 card above the list (home) ---- */
+  function drawToday() {
+    const wrap = document.querySelector("#page-calendar .calendar-wrap");
+    let card = $p("phToday");
+    const want = on && calendar && calendar.view.type === "phoneList";
+    if (!want) { if (card) card.remove(); return; }
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const t1 = addDays(t0, 1);
+    const evs = calendar.getEvents().filter((e) => !e.extendedProps.kind && e.start < t1 && (e.end || addDays(e.start, e.allDay ? 1 : 0)) > t0).length;
+    const items = window.Workspace && Workspace.calendarItems ? Workspace.calendarItems(t0, t1) : [];
+    const todos = items.filter((x) => x.extendedProps.kind === "todo"), done = todos.filter((x) => x.classNames.includes("done")).length;
+    const logs = items.filter((x) => x.extendedProps.kind === "log").length;
+    if (!card) { card = document.createElement("section"); card.id = "phToday"; card.className = "ph-today"; wrap.insertBefore(card, wrap.firstChild); }
+    const pct = todos.length ? Math.round((done / todos.length) * 100) : 0;
+    card.innerHTML = `<div class="pt-h"><b>오늘</b><span>${t0.getMonth() + 1}월 ${t0.getDate()}일 ${"일월화수목금토"[t0.getDay()]}요일</span></div>
+      <div class="pt-n"><div><b>${evs}</b><small>일정</small></div><div><b>${done}<i> / ${todos.length}</i></b><small>할 일</small></div><div><b>${logs}</b><small>기록</small></div></div>
+      <div class="pt-bar"><i style="width:${pct}%"></i></div>`;
+  }
+
+  /* ---- swipe a to-do / record row: → 완료, ← [기록으로 · 메모 · 삭제]; long press = the same menu ---- */
+  function closeActs(except) {
+    document.querySelectorAll("li.todo.sw-open").forEach((li) => { if (li !== except) { li.classList.remove("sw-open"); li.style.transform = ""; } });
+  }
+  function openActs(li) {
+    closeActs(li);
+    let a = li.querySelector(":scope > .sw-acts");
+    if (!a) {
+      a = document.createElement("div");
+      a.className = "sw-acts";
+      const isLog = li.classList.contains("log-row");
+      const mk = (cls, ico, l, sel) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = cls; b.innerHTML = `<i>${ico}</i>${l}`;
+        b.onclick = (e) => { e.stopPropagation(); const src = li.querySelector(sel); li.classList.remove("sw-open"); li.style.transform = ""; if (src) src.click(); };
+        return b;
+      };
+      a.append(mk("sw-swap", "⇄", isLog ? "할 일로" : "기록으로", ".tswap"), mk("sw-memo", "📝", "메모", ".tmemo"), mk("sw-del", "✕", "삭제", ".tdel"));
+      li.appendChild(a);
+    }
+    li.style.transform = "";
+    li.classList.add("sw-open");
+  }
+  function setupSwipe() {
+    const root = $p("page-projects");
+    let s = null;
+    root.addEventListener("touchstart", (e) => {
+      if (!on || e.touches.length !== 1) return;
+      const li = e.target.closest("li.todo");
+      if (!li || e.target.closest(".sw-acts, .dd, .dd-menu")) return;
+      if (!li.classList.contains("sw-open")) closeActs();
+      const x = e.touches[0].clientX, y = e.touches[0].clientY;
+      s = { li, x, y, dx: 0, drag: false, lp: setTimeout(() => { if (s && !s.drag) { openActs(li); li._swiped = Date.now(); s = null; } }, 550) };
+    }, { passive: true });
+    root.addEventListener("touchmove", (e) => {
+      if (!s) return;
+      const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+      if (!s.drag) {
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearTimeout(s.lp);
+        if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) s.drag = true;
+        else if (Math.abs(dy) > 12) { s = null; return; }
+        else return;
+      }
+      e.preventDefault();
+      s.dx = dx;
+      const base = s.li.classList.contains("sw-open") ? -174 : 0;
+      s.li.classList.add("sw-drag");
+      s.li.style.transform = `translateX(${Math.max(-190, Math.min(120, base + dx))}px)`;
+    }, { passive: false });
+    const end = () => {
+      if (!s) return;
+      clearTimeout(s.lp);
+      const { li, dx, drag } = s;
+      s = null;
+      if (!drag) return;
+      li._swiped = Date.now();
+      li.classList.remove("sw-drag");
+      li.style.transform = "";
+      const wasOpen = li.classList.contains("sw-open");
+      if (wasOpen) { if (dx > 40) li.classList.remove("sw-open"); return; }
+      if (dx > 80 && !li.classList.contains("log-row")) { const c = li.querySelector(".tcheck"); li._swiped = 0; if (c) c.click(); li._swiped = Date.now(); }
+      else if (dx < -60) openActs(li);
+    };
+    root.addEventListener("touchend", end, { passive: true });
+    root.addEventListener("touchcancel", end, { passive: true });
+    // the tap that ends a swipe doesn't also open / edit the row
+    root.addEventListener("click", (e) => {
+      const li = e.target.closest("li.todo");
+      if (li && li._swiped && Date.now() - li._swiped < 400) { e.preventDefault(); e.stopPropagation(); return; }
+      if (!e.target.closest(".sw-acts")) closeActs();
+    }, true);
+  }
+
+  /* ---- keep it all current ---- */
+  let raf = 0;
+  function refresh() {
+    if (!on) return;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      drawBar();
+      ui.fab.classList.toggle("hidden", !fabTarget() || window.phoneSheetOpen());
+      drawToday();
+    });
+  }
+  function init() {
+    if (!window.Workspace || !$p("prevBtn")) return setTimeout(init, 200);
+    const mq = matchMedia("(max-width: 760px)");
+    const apply = () => (mq.matches ? enter() : leave());
+    mq.addEventListener("change", apply);
+    apply();
+    setupSwipe();
+    const mo = new MutationObserver(() => refresh());
+    const watch = (el, opts) => el && mo.observe(el, opts);
+    document.querySelectorAll(".page").forEach((p) => watch(p, { attributes: true, attributeFilter: ["class"] }));
+    ["pjMode", "jMode", "viewSwitch"].forEach((id) => watch($p(id), { attributes: true, subtree: true, attributeFilter: ["class"] }));
+    ["title", "jTitle", "projMain", "projTop", "jLedger", "jDiary"].forEach((id) => watch($p(id), { childList: true, characterData: true, subtree: id === "title" || id === "jTitle", attributes: id === "jLedger" || id === "jDiary", attributeFilter: id === "jLedger" || id === "jDiary" ? ["class"] : undefined }));
+    watch($p("calendar"), { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

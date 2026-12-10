@@ -1691,6 +1691,16 @@
       renderProjectsPage();
     };
     t.appendChild(chip);
+    // phone: the project filter sits up here as a chip (the add row lives in the ＋ sheet)
+    const opts = [{ value: "*", label: "전체", short: "전체 프로젝트" }, { value: "", label: "프로젝트 없음", short: "프로젝트 없음" }];
+    const walk = (pid, depth) => childrenOf(pid).forEach((x) => { opts.push({ value: x.id, label: x.name, color: x.color, indent: depth }); walk(x.id, depth + 1); });
+    walk(null, 0);
+    const f = dropdown({ value: itProjOk() ? itProj : "*", options: opts, cls: "small ph-only it-filter" + (itProj !== "*" ? " on" : ""), title: "프로젝트로 거르기", onChange: (v) => {
+      itProj = v; store("itProj", v);
+      if (v && v !== "*") { itScope = "all"; store("itScope", "all"); }
+      renderProjectsPage(); renderSide();
+    } });
+    t.appendChild(f);
   }
   const mslot = (cls, el) => { const s = document.createElement("div"); s.className = "mslot " + cls; s.appendChild(el); return s; };
   // 할 일 화면's project filter: "*" every project · "" no project · an id = that project and its sub-projects
@@ -2503,6 +2513,7 @@
   // 단계 strip under the header: ● done · ◉ current · ○ upcoming, each with its date, D-day and to-dos
   let msFolded = !!store("msFolded");
   let tdGroup = store("tdGroup") === "due" ? "due" : "ms";
+  let pdTab = ["todo", "log", "ms"].includes(store("pdTab")) ? store("pdTab") : "todo";
   function msStrip(p) {
     const list = msList(p), cur = nextMs(p);
     const box = document.createElement("div");
@@ -2735,6 +2746,19 @@
       toast(up ? "삭제했어요. 할 일과 세부 프로젝트는 상위 프로젝트로 옮겼어요" : "삭제했어요. 할 일은 '모든 할 일'에, 세부 프로젝트는 최상위로 옮겼어요");
     });
 
+    // phone: one part at a time — [할 일 · 기록 · 단계]
+    {
+      body.dataset.ph = pdTab;
+      const seg = document.createElement("div");
+      seg.className = "segmented pd-phtabs ph-only";
+      [["todo", "할 일"], ["log", "기록"], ["ms", "단계"]].forEach(([k, l]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = l; b.className = pdTab === k ? "active" : "";
+        b.onclick = () => { pdTab = k; store("pdTab", k); body.dataset.ph = k; seg.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b)); };
+        seg.appendChild(b);
+      });
+      body.appendChild(seg);
+    }
     body.appendChild(msStrip(p));
 
     // overview (a project with sub-projects) shows everything below it; a sub-project shows only itself
