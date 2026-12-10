@@ -2977,3 +2977,26 @@ form .form-save { margin-left: 6px; align-self: center; }
   .fc .fc-daygrid-block-event:not(.todo-ev) .fc-event-main { padding-left: 4px; }
   .fc .fc-daygrid-block-event:not(.todo-ev) { margin-left: 1px !important; margin-right: 1px !important; }
 }
+
+/* ===== text never breaks into one-letter columns =====
+   Korean wraps between words only; buttons, tabs, chips and labels stay on one line */
+body { word-break: keep-all; overflow-wrap: break-word; }
+button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-day, .lbl, .jsub, label.jsub, th, .segmented > *, .seg > *, .tab-ico, .cal-ro, .mc-today, .mc-range-t { white-space: nowrap; }
+.segmented, .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.segmented::-webkit-scrollbar, .seg::-webkit-scrollbar { display: none; }
+/* panels that open by growing (memo slots, the calendar's memo list): the content keeps its width and is
+   uncovered, so text never re-wraps letter by letter while the panel is still narrow */
+.calendar-wrap > .cal-memo > * { min-width: 300px; }
+.memo-host > .mslot > .card, #projMain .pd-col > .card { min-width: 240px; }
+/* week / day boxes: a title that doesn't fit is cut at a word, not split into letters */
+.fc .fc-timegrid-event .fc-event-title, .fc .fc-timegrid-event .ti-title, .fc .fc-timegrid-event .fc-event-time { overflow-wrap: normal; word-break: keep-all; }
+.fc .fc-timegrid-event .fc-event-main { overflow: hidden; }
+.jsec-name { white-space: nowrap; }
+.md-kind, .mc-title, .card-title { white-space: nowrap; } .md-head { overflow: hidden; }
+.fc .fc-daygrid-day-number { white-space: nowrap; }
+.dash-tile .dt-lbl, .dash-tile .dt-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) {
+  .dash-stats { grid-template-columns: 1fr 1fr !important; }
+  /* week / 4-day on a phone: columns are very narrow, titles stay on one line and are cut */
+  .fc .fc-timegrid-event .fc-event-title, .fc .fc-timegrid-event .ti-title { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+}
