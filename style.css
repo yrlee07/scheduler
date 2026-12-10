@@ -3244,3 +3244,36 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .fc-threeWeek-view .wk-n { font-size: 15px; font-weight: 700; }
   .fc-threeWeek-view .fc-day-today .wk-n { background: var(--accent); color: #fff; border-radius: 999px; min-width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
 }
+
+/* ===== phone: a card is as tall as what it holds; the page is the only thing that scrolls ===== */
+@media (max-width: 760px) {
+  .pj > *, .jr > * { flex: none !important; height: auto !important; max-height: none !important; overflow: visible !important; }
+  .pj-dash, .dash-cols, .dash-card, .dash-due, .dash-prog, .dash-stats { flex: none !important; height: auto !important; max-height: none !important; overflow: visible !important; }
+  .dash-cols { grid-template-rows: none !important; grid-auto-rows: auto !important; }
+  /* 한 달 모아보기: four tiles 2 × 2, then the month, full width */
+  .j-monthview { display: flex !important; flex-direction: column; gap: 12px; }
+  .j-monthview .jmv-side { order: -1; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; height: auto !important; overflow: visible !important; }
+  .j-monthview .jmv-tile { height: auto !important; min-height: 0; margin: 0 !important; }
+  .j-monthview .jmv-cal { width: 100%; height: auto !important; flex: none !important; box-sizing: border-box; }
+  .j-monthview .jmv-grid { height: auto !important; grid-auto-rows: auto !important; }
+  .j-monthview .jmv-d { min-height: 62px; }
+  /* room between the last card and the tab bar */
+  .pj::after, .jr::after, #page-memo .memo-coll::after { content: ""; display: block; flex: none; height: 12px; }
+  .calendar-wrap { padding-bottom: 22px !important; }
+}
+@media (max-width: 760px) {
+  /* dashboard progress row: [name ......... D-day] / [bar ......... n/m  %] */
+  .dash-prog :has(> .dp-name) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px; row-gap: 6px; align-items: center; width: 100%; box-sizing: border-box; }
+  .dash-prog .dp-name { grid-column: 1 / 3; grid-row: 1; min-width: 0; }
+  .dash-prog .dp-dd { grid-column: 3; grid-row: 1; justify-self: end; }
+  .dash-prog .dp-bar { grid-column: 1; grid-row: 2; width: 100% !important; min-width: 0; }
+  .dash-prog .dp-cnt { grid-column: 2; grid-row: 2; width: auto !important; text-align: right; }
+  .dash-prog .dp-pct { grid-column: 3; grid-row: 2; width: auto !important; text-align: right; }
+  .dash-prog { display: flex; flex-direction: column; gap: 12px !important; }
+}
+@media (max-width: 760px) {
+  .dash-prog .dp-name { grid-column: 1; }
+  .dash-prog .dp-dd { grid-column: 2; }
+  .dash-prog .dp-dd:empty { display: none; }
+  .dash-prog .dp-warn { grid-column: 3; grid-row: 1; justify-self: end; white-space: nowrap; }
+}
