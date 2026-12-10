@@ -1791,6 +1791,11 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     ui.dim.classList.add("hidden"); ui.more.classList.add("hidden"); ui.add.classList.add("hidden");
     document.querySelectorAll(".ph-pop").forEach((m) => m.remove());
   }
+  // the ledger form is drawn again when 지출 ⇄ 수입 flips: put the new one in the open sheet
+  window.phoneRefreshAdd = () => {
+    if (!ui || ui.add.classList.contains("hidden") || !addForms.some((f) => f.classList.contains("js-add"))) return;
+    closeAll(); fabAction();
+  };
   window.phoneSheetOpen = () => !!(ui && (!ui.add.classList.contains("hidden") || !ui.more.classList.contains("hidden")));
   window.phoneCloseSheets = closeAll;
 

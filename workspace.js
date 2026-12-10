@@ -3458,6 +3458,7 @@
     });
   }
   let entryKind = "out"; // the entry line adds spending or income
+  let shownKind = entryKind; // which side the 지출 | 수입 highlight was last drawn on
   function refreshLedger() { renderSpend(); renderMoney(); renderJCal(); }
   function renderSpend() {
     const box = $("jSpend");
@@ -3472,7 +3473,7 @@
     box.innerHTML = `<div class="js-entry">
         <div class="js-head"><span class="panel-title">${isToday ? "오늘" : "이날"} 쓴 돈</span><b class="js-total">${won(sumOf(day))}</b><span class="js-cards"></span>${inSum ? `<span class="js-in-sum">수입 +${won(inSum)}</span>` : ""}</div>
         <form class="js-add${entryKind === "in" ? " is-in" : ""}">
-          <div class="js-opts"><span class="segmented js-kind"><button type="button" data-k="out">지출</button><button type="button" data-k="in">수입</button></span></div>
+          <div class="js-opts"><div class="js-toggle${shownKind === "in" ? " in" : ""}" title="지출 ⇄ 수입 (Tab으로 고르고 Space · ← →로 바꾸기)"><i class="jt-thumb"></i><button type="button" data-k="out">지출</button><button type="button" data-k="in">수입</button></div></div>
           <input class="js-input" placeholder="${entryKind === "in" ? "용돈 300000 · 월급 250만 입력 후 Enter" : "점심 9000 · 커피 4천 · 택시 1.2만 입력 후 Enter"}" maxlength="80">
         </form>
       </div><ul class="js-list"></ul>`;
@@ -3482,10 +3483,24 @@
       chips.insertAdjacentHTML("beforeend", `<span class="js-chip" style="--c:${c ? c.color : "var(--text-3)"}">${esc(c ? c.name : "미지정")} ${won(amt)}</span>`);
     });
     const form = box.querySelector(".js-add"), opts = form.querySelector(".js-opts");
-    form.querySelectorAll(".js-kind button").forEach((b) => {
-      b.classList.toggle("active", b.dataset.k === entryKind);
-      b.onclick = () => { entryKind = b.dataset.k; renderSpend(); $("jSpend").querySelector(".js-input").focus(); };
-    });
+    // [지출 ⬤○ 수입] one switch: click / Space flips it, ← → pick a side; from the keyboard the focus stays on it
+    // [지출 | 수입] in one card; the highlight slides across like a toggle (drawn at the old side, then moved)
+    const tg = form.querySelector(".js-toggle");
+    if (shownKind !== entryKind) requestAnimationFrame(() => requestAnimationFrame(() => tg.classList.toggle("in", entryKind === "in")));
+    shownKind = entryKind;
+    tg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.k === entryKind));
+    const setKind = (k, byKey) => {
+      if (k === entryKind) return;
+      entryKind = k; renderSpend();
+      if (window.phoneRefreshAdd) phoneRefreshAdd();
+      const root = document.querySelector(".ph-add-body .js-add") || $("jSpend").querySelector(".js-add");
+      if (root) (byKey ? root.querySelector(`.js-toggle [data-k="${k}"]`) : root.querySelector(".js-input")).focus();
+    };
+    tg.querySelectorAll("button").forEach((b) => { b.onclick = (e) => setKind(b.dataset.k, e.detail === 0); });
+    tg.onkeydown = (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); setKind("out", true); }
+      if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); setKind("in", true); }
+    };
     if (lastCard && !(cardById(lastCard) && !cardById(lastCard).deleted)) lastCard = "";
     if (!lastCard) lastCard = (cardList().find((c) => !c.deleted) || {}).id || "";
     if (entryKind === "out") {
