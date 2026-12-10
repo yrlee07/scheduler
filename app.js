@@ -751,11 +751,15 @@ async function reallyDeleteEditing(scope = "one") {
 /* ---------- main calendar ---------- */
 // 4일 view starts yesterday, so today is the second column
 const fourStart = (d) => addDays(startOfDay(d || new Date()), -1);
+// phone: "월" is three weeks (this week first, ‹ › one week), so each day has room to show its events
+const isPhone = () => matchMedia("(max-width: 760px)").matches;
+const phoneView = (v) => (isPhone() ? (v === "dayGridMonth" ? "threeWeek" : v === "timeGridWeek" || v === "fourDay" ? "threeWeek" : v) : v === "threeWeek" ? "dayGridMonth" : v);
 function setView(view, date) {
+  view = phoneView(view);
   if (view === "fourDay" && !date) date = calendar.view.type === "timeGridDay" ? addDays(calendar.getDate(), -1) : fourStart();
   if (date) calendar.changeView(view, date); else calendar.changeView(view);
   if (view === "fourDay") calendar.gotoDate(date); // the view's own "current date" must be its first day, or ‹ › drift by one
-  store("view", view);
+  store("view", view === "threeWeek" ? "dayGridMonth" : view);
 }
 function goToday() {
   if (calendar.view.type === "fourDay") calendar.gotoDate(fourStart());
@@ -766,12 +770,13 @@ function viewTitle(v) {
   const s = v.currentStart, e = addDays(v.currentEnd, -1);
   const md = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
   if (v.type === "dayGridMonth") return `${s.getFullYear()}년 ${s.getMonth() + 1}월`;
+  if (v.type === "threeWeek") return s.getMonth() === e.getMonth() ? `${md(s)} – ${e.getDate()}일` : `${md(s)} – ${md(e)}`;
   if (v.type === "timeGridDay") return `${s.getFullYear()}년 ${md(s)}`;
   return s.getMonth() === e.getMonth() ? `${md(s)} – ${e.getDate()}일` : `${md(s)} – ${md(e)}`;
 }
 function updateHeader() {
   $("title").textContent = viewTitle(calendar.view);
-  document.querySelectorAll("#viewSwitch button").forEach((b) => b.classList.toggle("active", b.dataset.view === calendar.view.type));
+  document.querySelectorAll("#viewSwitch button").forEach((b) => b.classList.toggle("active", b.dataset.view === (calendar.view.type === "threeWeek" ? "dayGridMonth" : calendar.view.type)));
   const mid = new Date((calendar.view.activeStart.getTime() + calendar.view.activeEnd.getTime()) / 2);
   miniMonth = new Date(mid.getFullYear(), mid.getMonth(), 1);
   renderMini();
@@ -883,7 +888,7 @@ function buildCalendar() {
   const savedView = store("view") === "listWeek" ? "agenda" : store("view");
   calendar = new FullCalendar.Calendar($("calendar"), {
     locale: "ko",
-    initialView: savedView || "dayGridMonth",
+    initialView: phoneView(savedView || "dayGridMonth"),
     initialDate: savedView === "fourDay" ? fourStart() : undefined,
     headerToolbar: false,
     height: "100%",
@@ -906,6 +911,8 @@ function buildCalendar() {
       timeGridDay: { dayHeaderFormat: { month: "numeric", day: "numeric", weekday: "short" }, allDaySlot: false },
       // "목록": four week rows (Sun–Sat) with every event of each day, one week per step
       agenda: { type: "dayGrid", duration: { weeks: 4 }, dateIncrement: { weeks: 1 }, dayMaxEvents: false, fixedWeekCount: false },
+      // phone: three week rows from this week, one week per step
+      threeWeek: { type: "dayGrid", duration: { weeks: 3 }, dateIncrement: { weeks: 1 }, dayMaxEvents: true },
     },
     eventMinHeight: 20,
     slotLabelFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
@@ -919,7 +926,8 @@ function buildCalendar() {
     ],
     datesSet: updateHeader,
     eventsSet: () => { renderDaySideSoon(); if (window.Workspace && Workspace.calMemoOn) renderMini(); },
-    dayCellContent: (arg) => (arg.view.type === "agenda" ? `${arg.date.getMonth() + 1}. ${arg.date.getDate()}.` : arg.dayNumberText.replace("일", "")),
+    dayCellContent: (arg) => (arg.view.type === "agenda" ? `${arg.date.getMonth() + 1}. ${arg.date.getDate()}.`
+      : arg.view.type === "threeWeek" && arg.date.getDate() === 1 ? `${arg.date.getMonth() + 1}/1` : arg.dayNumberText.replace("일", "")),
     eventClick: (info) => {
       info.jsEvent.preventDefault();
       const e = info.event, p = e.extendedProps;
@@ -999,6 +1007,13 @@ function buildCalendar() {
     },
   });
   calendar.render();
+  // turning the phone / resizing across the phone width: month ⇄ three weeks
+  matchMedia("(max-width: 760px)").addEventListener("change", () => {
+    const t = calendar.view.type, want = phoneView(t);
+    if (want !== t) setView(want, calendar.getDate());
+    document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "3주" : "월";
+  });
+  document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "3주" : "월";
 }
 
 async function start(st) {

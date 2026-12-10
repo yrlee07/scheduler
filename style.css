@@ -3000,3 +3000,71 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   /* week / 4-day on a phone: columns are very narrow, titles stay on one line and are cut */
   .fc .fc-timegrid-event .fc-event-title, .fc .fc-timegrid-event .ti-title { white-space: nowrap; overflow: hidden; text-overflow: clip; }
 }
+
+/* ===== phone: cards one under another (never two side by side) ===== */
+@media (max-width: 760px) {
+  .dash-cols { grid-template-columns: 1fr !important; grid-template-rows: none !important; height: auto !important; }
+  .dash-cols > * { grid-column: auto !important; grid-row: auto !important; min-height: 0; }
+  .j-pair { display: flex !important; flex-direction: column; gap: 14px; }
+  .j-pair > * { width: 100%; min-width: 0; }
+  /* three-week calendar: small, tight bars so a few letters of each title show */
+  .fc-threeWeek-view .fc-daygrid-event { font-size: 10.5px; }
+  .fc-threeWeek-view .fc-daygrid-block-event:not(.todo-ev) .fc-event-main { padding: 0 2px !important; }
+  .fc-threeWeek-view .fc-daygrid-event.todo-ev, .fc-threeWeek-view .fc-daygrid-dot-event { padding: 0 2px !important; margin-left: 1px !important; margin-right: 1px !important; }
+  .fc-threeWeek-view .ti-time, .fc-threeWeek-view .fc-event-time { display: none !important; }
+  .fc-threeWeek-view .ti .ti-check, .fc-threeWeek-view .ti .ti-mark { width: 10px; height: 10px; }
+  .fc-threeWeek-view .fc-daygrid-event .ti { gap: 2px; }
+}
+@media (max-width: 760px) {
+  /* a to-do row: line 1 [✓][title][📝][✕], line 2 [category][project][due] */
+  .todo { flex-wrap: wrap; row-gap: 6px; }
+  .todo > .tcheck { order: 0; }
+  .todo > .ttitle { order: 1; flex: 1 1 calc(100% - 100px) !important; min-width: 0 !important; width: auto !important; }
+  .todo > .tmemo { order: 2; }
+  .todo > .tdel { order: 3; }
+  .todo > .cat-pick { order: 4; margin-left: 26px !important; }
+  .todo > .tchip-slot { order: 5; min-width: 0; width: auto !important; flex: 0 1 auto; }
+  .todo > .due-chip { order: 6; }
+  .todo > .tchip-slot:empty { display: none; }
+  /* card headings: the note goes, the buttons wrap under the title when needed */
+  .card-title { flex-wrap: wrap; row-gap: 6px; white-space: normal; }
+  .card-title > .pc-note { display: none; }
+}
+@media (max-width: 760px) {
+  /* nothing scrolls inside a card on the phone: cards grow with their lists, the page scrolls */
+  #page-projects .pd-col, #page-projects .pd-col > .card, #page-projects .it-card, #page-projects .mslot { flex: none !important; height: auto !important; max-height: none !important; min-height: 0 !important; }
+  #page-projects .todos, #page-projects .scroll-list { flex: none !important; height: auto !important; max-height: none !important; overflow: visible !important; }
+  #page-projects .pd-grid, #page-projects .it-cols { height: auto !important; }
+  #page-projects .cal-col > .card { height: 460px !important; }
+  #page-projects .pj { overflow-y: auto; }
+}
+@media (max-width: 760px) {
+  /* a project's page: to-dos → records → calendar → memo, one under another */
+  #projMain .pd-grid, #projMain .pd-grid.memo-host, #projMain .pd-grid.memo-host.memo-on { display: flex !important; flex-direction: column; gap: 12px; margin: 0 !important; }
+  #projMain .pd-grid > * { width: 100% !important; padding: 0 !important; opacity: 1 !important; pointer-events: auto !important; }
+  #projMain .pd-grid.memo-host:not(.memo-on) > .slot-memo { display: none; }
+  #projMain .pd-grid.memo-host.memo-on > .cal-col { display: none; }
+  .pj-sheet { padding-left: 14px !important; padding-right: 14px !important; }
+}
+@media (max-width: 760px) {
+  /* diary: every card as tall as what it holds */
+  .j-diary .jd-card, .j-diary .jd-col, .j-diary .jt-box, .j-diary .jd-input { height: auto !important; max-height: none !important; flex: none !important; min-height: 0 !important; }
+  /* routine: the routine list, then the charts, one under another */
+  .j-routine { display: flex !important; flex-direction: column; gap: 12px; height: auto !important; overflow: visible !important; }
+  .j-routine > * { width: 100% !important; min-width: 0; height: auto !important; max-height: none !important; flex: none !important; }
+}
+@media (max-width: 760px) {
+  /* routine table: seven day columns slide sideways inside the card, the page never does */
+  .rt-grid { overflow-x: auto; scrollbar-width: none; }
+  .rt-grid .rt-row { min-width: max-content; }
+  .jr, .pj, .page { overflow-x: hidden; }
+}
+@media (max-width: 760px) {
+  /* settings: name and description on top, the control under it */
+  .set-row { flex-wrap: wrap; row-gap: 10px; }
+  .set-row > .sr-text { flex: 1 1 100% !important; min-width: 0; width: 100%; }
+  .set-row > :not(.sr-text) { max-width: 100%; }
+  .set-row .segmented { flex-wrap: nowrap; }
+}
+/* 메모 모아보기 tab: the cards line up with the tab buttons (the slots' inner gap sits outside the page edge) */
+@media (min-width: 761px) { #memoTop > .memo-coll { margin-left: calc(-1 * var(--mg)); margin-right: calc(-1 * var(--mg)); } }
