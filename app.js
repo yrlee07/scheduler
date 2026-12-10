@@ -756,9 +756,16 @@ const fourStart = (d) => addDays(startOfDay(d || new Date()), -1);
 const isPhone = () => matchMedia("(max-width: 760px)").matches;
 // and "목록" is a real list (one row per item, two weeks from today) — the phone's home screen
 const phoneView = (v) => (isPhone()
-  ? ({ dayGridMonth: "threeWeek", timeGridWeek: "threeWeek", fourDay: "threeWeek", agenda: "phoneList" }[v] || v)
-  : ({ threeWeek: "dayGridMonth", phoneList: "agenda" }[v] || v));
-const baseView = (t) => ({ threeWeek: "dayGridMonth", phoneList: "agenda" }[t] || t);
+  ? ({ dayGridMonth: "threeWeek", timeGridWeek: "threeDay", fourDay: "threeDay", agenda: "phoneList" }[v] || v)
+  : ({ threeWeek: "dayGridMonth", threeDay: "fourDay", phoneList: "agenda" }[v] || v));
+const baseView = (t) => ({ threeWeek: "dayGridMonth", threeDay: "fourDay", phoneList: "agenda" }[t] || t);
+// the phone names two of the view buttons differently: 월 → 3주, 4일 → 3일 (a time grid of at most three days)
+function labelViews() {
+  document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "3주" : "월";
+  const d = document.querySelector('#viewSwitch [data-view="fourDay"]');
+  d.textContent = isPhone() ? "3일" : "4일";
+  d.title = isPhone() ? "3일 · 오늘부터 사흘" : "4일 (4) · 오늘은 두 번째 칸";
+}
 const isWebApp = () => !!(window.WebApi && WebApi.active());
 function setView(view, date) {
   view = phoneView(view);
@@ -919,6 +926,7 @@ function buildCalendar() {
       agenda: { type: "dayGrid", duration: { weeks: 4 }, dateIncrement: { weeks: 1 }, dayMaxEvents: false, fixedWeekCount: false },
       // phone: three week rows from this week, one week per step
       threeWeek: { type: "dayGrid", duration: { weeks: 3 }, dateIncrement: { weeks: 1 }, dayMaxEvents: true },
+      threeDay: { type: "timeGrid", duration: { days: 3 }, dateIncrement: { days: 3 }, dayHeaderFormat: { month: "numeric", day: "numeric", weekday: "short" }, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
       phoneList: { type: "list", duration: { days: 14 }, dateAlignment: "day", dateIncrement: { weeks: 1 }, listDayFormat: { month: "numeric", day: "numeric", weekday: "short" }, listDaySideFormat: false, noEventsContent: "이 기간에는 일정이 없어요" },
     },
     eventMinHeight: 20,
@@ -1028,9 +1036,9 @@ function buildCalendar() {
   matchMedia("(max-width: 760px)").addEventListener("change", () => {
     const t = calendar.view.type, want = phoneView(t);
     if (want !== t) setView(want, calendar.getDate());
-    document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "3주" : "월";
+    labelViews();
   });
-  document.querySelector('#viewSwitch [data-view="dayGridMonth"]').textContent = isPhone() ? "3주" : "월";
+  labelViews();
 }
 
 async function start(st) {

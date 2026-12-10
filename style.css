@@ -3232,3 +3232,8 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .todo .tchip-slot:has(.tproj) { max-width: none; }
   .todo .due-chip, .todo .due-chip.timed { padding-left: 6px; padding-right: 6px; }
 }
+@media (max-width: 760px) {
+  /* phone view buttons: 3주 · 3일 · 일 · 목록 */
+  #viewSwitch button[data-view="fourDay"] { display: inline-flex !important; justify-content: center; }
+  .fc-threeDay-view .fc-col-header-cell-cushion { font-size: 12px; white-space: nowrap; }
+}
