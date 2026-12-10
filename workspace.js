@@ -3474,7 +3474,7 @@
         <div class="js-head"><span class="panel-title">${isToday ? "오늘" : "이날"} 쓴 돈</span><b class="js-total">${won(sumOf(day))}</b><span class="js-cards"></span>${inSum ? `<span class="js-in-sum">수입 +${won(inSum)}</span>` : ""}</div>
         <form class="js-add${entryKind === "in" ? " is-in" : ""}">
           <div class="js-opts"><div class="js-toggle${shownKind === "in" ? " in" : ""}" title="지출 ⇄ 수입 (Tab으로 고르고 Space · ← →로 바꾸기)"><i class="jt-thumb"></i><button type="button" data-k="out">지출</button><button type="button" data-k="in">수입</button></div></div>
-          <input class="js-input" placeholder="${entryKind === "in" ? "용돈 300000 · 월급 250만 입력 후 Enter" : "점심 9000 · 커피 4천 · 택시 1.2만 입력 후 Enter"}" maxlength="80">
+          <div class="js-line"><input class="js-amt-in" inputmode="decimal" placeholder="금액" maxlength="20" autocomplete="off"><input class="js-input" placeholder="${entryKind === "in" ? "어디서 들어왔나요 (월급, 용돈…)" : "어디에 썼나요 (점심, 커피, 택시…)"}" maxlength="80" autocomplete="off"></div>
         </form>
       </div><ul class="js-list"></ul>`;
     const chips = box.querySelector(".js-cards");
@@ -3494,7 +3494,7 @@
       entryKind = k; renderSpend();
       if (window.phoneRefreshAdd) phoneRefreshAdd();
       const root = document.querySelector(".ph-add-body .js-add") || $("jSpend").querySelector(".js-add");
-      if (root) (byKey ? root.querySelector(`.js-toggle [data-k="${k}"]`) : root.querySelector(".js-input")).focus();
+      if (root) (byKey ? root.querySelector(`.js-toggle [data-k="${k}"]`) : root.querySelector(".js-amt-in")).focus();
     };
     tg.querySelectorAll("button").forEach((b) => { b.onclick = (e) => setKind(b.dataset.k, e.detail === 0); });
     tg.onkeydown = (e) => {
@@ -3508,18 +3508,27 @@
       opts.appendChild(cardPicker(lastCard, (v) => { lastCard = v; store("lastCard", v); }));
     } else opts.insertAdjacentHTML("beforeend", '<span class="muted js-in-note">수입은 분류·결제 수단 없이 저장돼요</span>');
     liveCommas(form.querySelector(".js-input"));
+    liveCommas(form.querySelector(".js-amt-in"));
+    // [금액 | 지출처] in one box; the old one-line way ("점심 9000" in the 지출처 box) still works
     form.onsubmit = (e) => {
       e.preventDefault();
-      const input = form.querySelector(".js-input");
-      const parsed = parseSpend(input.value.trim());
-      if (!parsed) { if (input.value.trim()) toast("금액을 같이 적어 주세요. 예: 점심 9000", true); return; }
+      const input = form.querySelector(".js-input"), amtIn = form.querySelector(".js-amt-in");
+      let parsed;
+      if (amtIn.value.trim()) {
+        const a = parseAmount(amtIn.value.replace(/[,\s원]/g, ""));
+        if (!a) { toast("금액은 숫자로 적어 주세요. 예: 9000 · 4천 · 1.2만", true); amtIn.focus(); return; }
+        parsed = { title: input.value.trim(), amount: a };
+      } else {
+        parsed = parseSpend(input.value.trim());
+        if (!parsed) { if (input.value.trim()) toast("금액을 적어 주세요", true); amtIn.focus(); return; }
+      }
       const item = { id: uid(), date: jDate, ...parsed, cardId: null, catId: null, created: new Date().toISOString() };
       if (entryKind === "in") item.kind = "in";
       else { item.cardId = lastCard || null; item.catId = lastExpCat || null; }
       local.expenses.push(item);
       persist("expenses");
       refreshLedger();
-      $("jSpend").querySelector(".js-input").focus();
+      (document.querySelector(".ph-add-body .js-amt-in") || $("jSpend").querySelector(".js-amt-in")).focus();
     };
     // rows: [badge] amount title ……… [category] [payment] [✕ on hover]
     const ul = box.querySelector(".js-list");

@@ -3555,3 +3555,29 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 .js-toggle button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent); }
 .js-toggle:hover, .js-toggle:focus-visible { border-color: var(--line); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .js-toggle .jt-thumb { transition: none; } }
+
+/* [금액 | 지출처]: one box, split where the columns above split */
+.js-line { display: grid; grid-template-columns: calc((100% - 16px) / 3) minmax(0, 1fr); height: 48px; border: 1px solid var(--line); border-radius: 10px; background: var(--input-focus, var(--panel)); overflow: hidden; box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
+.js-line:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.js-line input { all: unset; box-sizing: border-box; height: 100%; width: 100%; padding: 0 14px; font: inherit; font-size: 14px; color: var(--text); min-width: 0; }
+.js-line input::placeholder { color: var(--text-3); }
+.js-line .js-amt-in { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.js-line .js-input { border-left: 1px solid var(--line) !important; height: 100% !important; width: 100% !important; background: none !important; border-radius: 0 !important; margin: 0 !important; padding: 0 14px !important; }
+@media (min-width: 761px) {
+  #jLedger .js-add .js-line { grid-column: 1 / 4; grid-row: 2; }
+}
+@media (max-width: 760px) {
+  .js-add .js-line { flex: 1 1 100%; width: 100%; }
+  .ph-add-body form > .js-line { order: -1; flex: 1 1 100% !important; height: 50px; grid-template-columns: calc((100% - 8px) / 2) minmax(0, 1fr); border-color: var(--accent); }
+  .ph-add-body form > .js-opts { order: -2 !important; }
+  .js-line input { font-size: 16px; }
+}
+.js-add .js-line { display: grid !important; grid-template-columns: calc((100% - 16px) / 3) minmax(0, 1fr) !important; grid-template-rows: 100% !important; flex-direction: row !important; padding: 0 !important; gap: 0 !important; }
+.js-add .js-line > input { height: 100% !important; align-self: stretch; }
+@media (max-width: 760px) {
+  .ph-add-body .js-add .js-line { grid-template-columns: calc((100% - 8px) / 2) minmax(0, 1fr) !important; }
+}
+#jLedger .js-add .js-line > .js-amt-in { grid-column: 1 !important; grid-row: 1 !important; }
+#jLedger .js-add .js-line > .js-input { grid-column: 2 !important; grid-row: 1 !important; }
+.ph-add-body form .js-line .js-input, .ph-add-body form .js-line .js-amt-in { border: 0 !important; border-radius: 0 !important; background: none !important; height: 100% !important; padding: 0 14px !important; box-shadow: none !important; }
+.ph-add-body form .js-line .js-input { border-left: 1px solid var(--line) !important; }

@@ -1770,7 +1770,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     const show = (i) => {
       forms.forEach(([, f], j) => f.classList.toggle("ph-off", j !== i));
       seg.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", j === i));
-      const inp = forms[i][1].querySelector("input.ta-input, input.js-input, input");
+      const inp = forms[i][1].querySelector("input.js-amt-in, input.ta-input, input.js-input, input");
       if (inp) setTimeout(() => inp.focus(), 60);
     };
     forms.forEach(([l], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = l; b.onclick = () => show(i); seg.appendChild(b); });
