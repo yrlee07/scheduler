@@ -3890,3 +3890,8 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .ph-mid.ctr .ph-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ph-bar > .ph-mid.ctr + * { margin-left: auto; }
 }
+
+/* dashboard 마감: done to-dos stay in the list, checked and dimmed */
+.dash-due li.done .dash-t { text-decoration: line-through; color: var(--text-3); }
+.dash-due li.done .dash-tag, .dash-due li.done .chip { opacity: .55; }
+.dash-due .tcheck.on { background: var(--accent); border-color: var(--accent); }

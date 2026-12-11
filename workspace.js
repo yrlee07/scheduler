@@ -2386,19 +2386,22 @@
         <div class="dash-tile"><div class="dt-lbl">진행 중 프로젝트</div><div class="dt-num">${active.length}<small>개</small></div><div class="dt-sub">평균 진행률 ${avg}%</div></div>
       </div>
       <div class="dash-cols">
-        <div class="dash-card"><div class="card-title">⏰ 다가오는 마감 <span class="muted">7일</span></div><ul class="dash-due"></ul></div>
+        <div class="dash-card"><div class="card-title">⏰ 마감 <span class="muted">지난 7일 · 앞으로 7일</span></div><ul class="dash-due"></ul></div>
         <div class="dash-card"><div class="card-title">📈 프로젝트 진행률<span class="muted">완료 / 전체 할 일</span></div><ul class="dash-prog"></ul></div>
       </div>`;
     const dueUl = dash.querySelector(".dash-due");
-    const soon = [...overdue, ...thisWeek].sort(byDue).slice(0, 5);
-    if (!soon.length) dueUl.innerHTML = '<li class="muted dash-empty">7일 안에 마감인 할 일이 없어요</li>';
+    // due within 7 days back … 7 days ahead (done ones stay, marked), plus anything older still open
+    const wkStart = ymd(addDays(parseDay(t0), -7));
+    const soon = todos.filter((t) => t.due && ((t.due >= wkStart && t.due <= wkEnd) || (!t.done && t.due < wkStart))).sort(byDue);
+    if (!soon.length) dueUl.innerHTML = '<li class="muted dash-empty">앞뒤 7일 안에 마감인 할 일이 없어요</li>';
     soon.forEach((t) => {
-      const p = projById(t.projectId), info = dueInfo(t.due, false);
+      const p = projById(t.projectId), info = dueInfo(t.due, !!t.done);
       const li = document.createElement("li");
-      li.innerHTML = `<button type="button" class="tcheck" title="완료"></button><span class="dash-tag due-chip ${info.cls}">${info.text}</span><span class="dash-t"></span>${p ? `<span class="chip" style="--c:${rootOf(p).color}"></span>` : ""}`;
+      if (t.done) li.className = "done";
+      li.innerHTML = `<button type="button" class="tcheck${t.done ? " on" : ""}" title="${t.done ? "완료 취소" : "완료"}"></button><span class="dash-tag due-chip ${info.cls}">${info.text}</span><span class="dash-t"></span>${p ? `<span class="chip" style="--c:${rootOf(p).color}"></span>` : ""}`;
       li.querySelector(".dash-t").textContent = t.title;
       if (p) li.querySelector(".chip").textContent = p.name;
-      li.querySelector(".tcheck").onclick = (e) => { e.stopPropagation(); setTodo(t, { done: true }); toast(`‘${t.title}’ 완료`); };
+      li.querySelector(".tcheck").onclick = (e) => { e.stopPropagation(); const d = !t.done; setTodo(t, { done: d }); toast(d ? `‘${t.title}’ 완료` : `‘${t.title}’ 완료 취소`); };
       if (p) { li.classList.add("link"); li.onclick = () => openProject(p.id); }
       dueUl.appendChild(li);
     });
