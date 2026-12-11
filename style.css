@@ -3791,3 +3791,10 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 @media (max-width: 760px) { .ph-sheet .ph-add-body form.js-add .js-line .js-input, .ph-sheet .ph-add-body form.js-add .js-line .js-amt-in { border-radius: 14px !important; } }
 @media (max-width: 760px) { #eventForm .time-grid { grid-template-columns: 50px minmax(0, 1fr) 96px !important; } #eventForm .time-grid .input { min-width: 0 !important; width: 100% !important; box-sizing: border-box; } }
 @media (max-width: 760px) { #jInput > .j-pair::before { display: none !important; } #jInput > .j-pair > .jsec:first-child { padding-top: 16px !important; } }
+
+/* phone: the fixed top (title bar, and on 캘린더 the view/layer rows) sits on its own panel, apart from the main area */
+@media (max-width: 760px) {
+  .topbar { background: var(--panel) !important; border-bottom: 1px solid var(--line) !important; box-shadow: 0 4px 14px rgba(0,0,0,.10); position: relative; z-index: 30; }
+  main:has(#page-calendar:not(.hidden)) .topbar { border-bottom-color: transparent !important; box-shadow: none; }
+  #page-calendar > .toolbar { background: var(--panel) !important; border-bottom: 1px solid var(--line) !important; box-shadow: 0 4px 14px rgba(0,0,0,.10); margin-bottom: 10px !important; position: relative; z-index: 2; }
+}
