@@ -3448,8 +3448,9 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #page-projects li.todo .tswap, #page-projects li.todo .tdel, #page-projects li.todo .tmemo:not(.has) { display: none !important; }
   #page-projects li.todo { position: relative; transition: transform .2s cubic-bezier(.2,.8,.2,1); touch-action: pan-y; }
   #page-projects li.todo.sw-drag { transition: none; }
-  #page-projects li.todo.sw-open { transform: translateX(-174px); }
-  .sw-acts { display: none; position: absolute; top: 0; bottom: 0; right: -174px; width: 174px; }
+  #page-projects li.todo.sw-open { transform: translateX(calc(-1 * var(--sw, 174px))); }
+  .sw-acts { display: none; position: absolute; top: 0; bottom: 0; right: calc(-1 * var(--sw, 174px)); width: var(--sw, 174px); }
+  .sw-acts .sw-bun { background: #7a6a3c; }
   li.todo.sw-open .sw-acts, li.todo.sw-drag .sw-acts { display: flex; }
   .sw-acts button { flex: 1; border: 0; color: #fff; font: inherit; font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
   .sw-acts button i { font-style: normal; font-size: 16px; }
@@ -3950,3 +3951,26 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .tl-row.sub .tl-lbl .dot { border-radius: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
   .tl-row.sub .tl-lbl { font-size: 12.5px; }
 }
+
+@media (max-width: 760px) {
+  /* to-do card, flat: no outer project panel, bundles as a title + thin line, one-line rows
+     [✓][태그][제목……][날짜] — the project chip (if any) drops to a second line */
+  #projMain.pj-sheet { padding-left: 0 !important; padding-right: 0 !important; border-left: 0 !important; border-right: 0 !important; background: none !important; box-shadow: none !important; }
+  #page-projects .tbundle { border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; background: none; box-shadow: none; padding: 6px 0 0; margin-top: 4px; }
+  #page-projects .tbundle.drop { box-shadow: none; border-top-color: var(--accent); }
+  #page-projects .tb-items { margin-left: 0 !important; padding-left: 0 !important; border-left: 0 !important; }
+  #page-projects .tb-items::before { display: none !important; }
+  #page-projects .tb-add { margin-left: 0; }
+  #page-projects li.todo { flex-wrap: wrap; align-items: center; padding-left: 0 !important; padding-right: 0 !important; column-gap: 8px !important; }
+  #page-projects li.todo > .cat-pick { order: 1 !important; margin-left: 0 !important; flex: none; height: 22px; min-height: 0; padding: 0 7px !important; font-size: 11px; }
+  #page-projects li.todo > .cat-pick .dd-caret { display: none; }
+  #page-projects li.todo > .ttitle { order: 2 !important; flex: 1 1 0 !important; min-width: 0 !important; }
+  #page-projects li.todo > .tmemo.has { order: 3 !important; }
+  #page-projects li.todo > .due-chip { order: 4 !important; flex: none; height: 24px; padding: 0 7px !important; font-size: 11.5px; }
+  #page-projects li.todo .dc-ico { display: none; }
+  #page-projects li.todo > .tb-out { display: none !important; }
+  /* the 묶음 ▾ picker opens from the swipe menu: kept in the row, out of sight, at its right edge */
+  #page-projects li.todo > .tb-pick { position: absolute !important; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0 !important; overflow: hidden; pointer-events: none; margin: 0 !important; }
+  #page-projects li.todo > .tchip-slot:not(:empty) { order: 5 !important; flex-basis: 100%; max-width: none; margin-left: 26px; }
+}
+.dc-ico { font-style: normal; }

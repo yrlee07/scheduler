@@ -503,7 +503,7 @@
     const info = dueInfo(value, done, showT && tm.time, showT && tm.end);
     if (tm && tm.hideTime && tm.time) info.full = dueInfo(value, done, tm.time, tm.end).full;
     label.className = "due-chip " + info.cls + (showT && tm.time ? " timed" : "");
-    label.innerHTML = `<span>${info.cls === "none" ? emptyText : "📅 " + info.text}</span><input type="date">`;
+    label.innerHTML = `<span>${info.cls === "none" ? emptyText : '<i class="dc-ico">📅 </i>' + info.text}</span><input type="date">`;
     if (tm) {
       label.tabIndex = 0;
       const open = () => openDuePop(label, value, tm, onChange);

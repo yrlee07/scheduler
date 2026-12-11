@@ -1931,6 +1931,10 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
         return b;
       };
       a.append(mk("sw-swap", "⇄", isLog ? "할 일로" : "기록으로", ".tswap"), mk("sw-memo", "📝", "메모", ".tmemo"), mk("sw-del", "✕", "삭제", ".tdel"));
+      // 묶음에서 빼기 / 묶음에 넣기 live here on the phone instead of on the row
+      if (li.querySelector(".tb-out")) a.prepend(mk("sw-bun", "↥", "묶음 빼기", ".tb-out"));
+      else if (li.querySelector(".tb-pick")) a.prepend(mk("sw-bun", "▤", "묶음", "button.tb-pick, .tb-pick > button"));
+      li.style.setProperty("--sw", a.children.length * 58 + "px");
       li.appendChild(a);
     }
     li.style.transform = "";
@@ -1958,9 +1962,9 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       }
       e.preventDefault();
       s.dx = dx;
-      const base = s.li.classList.contains("sw-open") ? -174 : 0;
+      const base = s.li.classList.contains("sw-open") ? -(parseFloat(s.li.style.getPropertyValue("--sw")) || 174) : 0;
       s.li.classList.add("sw-drag");
-      s.li.style.transform = `translateX(${Math.max(-190, Math.min(120, base + dx))}px)`;
+      s.li.style.transform = `translateX(${Math.max(-250, Math.min(120, base + dx))}px)`;
     }, { passive: false });
     const end = () => {
       if (!s) return;
