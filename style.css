@@ -3798,3 +3798,22 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   main:has(#page-calendar:not(.hidden)) .topbar { border-bottom-color: transparent !important; box-shadow: none; }
   #page-calendar > .toolbar { background: var(--panel) !important; border-bottom: 1px solid var(--line) !important; box-shadow: 0 4px 14px rgba(0,0,0,.10); margin-bottom: 10px !important; position: relative; z-index: 2; }
 }
+
+/* ===== phone spacing, one rule everywhere: sides 16, vertical 12 ===== */
+@media (max-width: 760px) {
+  :root { --ph-x: 16px; --ph-y: 12px; }
+  /* page edges */
+  .pj, .jr { padding: var(--ph-y) var(--ph-x) !important; }
+  #page-calendar > .toolbar { padding: var(--ph-y) var(--ph-x) !important; gap: var(--ph-y) !important; margin-bottom: 0 !important; }
+  #page-calendar .calendar-wrap { padding: var(--ph-y) var(--ph-x) 22px !important; }
+  /* space between stacked blocks */
+  .pj > *, .jr > * { margin-bottom: 0 !important; }
+  .pj, .jr, #projTop, #memoTop, .dash-cols, .pj-grid, #jDiary, .jd-col, #jRoutine, .rt-side, #jLedger, .jl-top, .jl-main, .j-routine { row-gap: var(--ph-y) !important; }
+  .pj-bar { margin-bottom: 0 !important; }
+  /* inside every card: 12 top/bottom, 16 left/right */
+  .card, .it-card, .dash-card, .pj-card, .grp-row, .jt-tray, .jt-box, .j-spend, .j-summary, .jm-month, .split-list.journal-side, .jd-preview, #phToday { padding: var(--ph-y) var(--ph-x) !important; }
+  .jd-card.jd-input { padding: 0 var(--ph-x) !important; }
+  .jd-input .jsec { padding-top: var(--ph-y) !important; padding-bottom: var(--ph-y) !important; }
+  .jd-input .jsec, .jd-input .jd-free { padding-left: 0 !important; padding-right: 0 !important; }
+}
+@media (max-width: 359px) { :root { --ph-x: 12px; } }
