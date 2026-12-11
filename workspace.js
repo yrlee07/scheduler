@@ -2208,6 +2208,9 @@
   let tlRange = ["m", "q", "y"].includes(store("tlRange")) ? store("tlRange") : "q";
   let tlDone = !!store("tlDone");
   let tlAnchor = startOfDay(new Date());
+  const phoneW = () => window.matchMedia && matchMedia("(max-width: 760px)").matches;
+  function tlStep(n) { const a = tlAnchor; tlAnchor = tlRange === "m" ? new Date(a.getFullYear(), a.getMonth() + n, 1) : tlRange === "q" ? new Date(a.getFullYear(), a.getMonth() + 3 * n, 1) : new Date(a.getFullYear() + n, 0, 1); renderProjectsPage(); }
+  const tlTitle = (s) => `${s.getFullYear()}년 ${tlRange === "m" ? `${s.getMonth() + 1}월` : tlRange === "q" ? `${s.getMonth() / 3 + 1}분기` : ""}`.trim();
   function tlSpan() {
     const a = tlAnchor, y = a.getFullYear(), m = a.getMonth();
     if (tlRange === "m") return [new Date(y, m, 1), new Date(y, m + 1, 1)];
@@ -2225,7 +2228,7 @@
     const [s] = tlSpan();
     const nav = document.createElement("span");
     nav.className = "tl-nav";
-    const step = (n) => { const a = tlAnchor; tlAnchor = tlRange === "m" ? new Date(a.getFullYear(), a.getMonth() + n, 1) : tlRange === "q" ? new Date(a.getFullYear(), a.getMonth() + 3 * n, 1) : new Date(a.getFullYear() + n, 0, 1); renderProjectsPage(); };
+    const step = tlStep;
     nav.appendChild(btn("‹", "btn-ghost small", () => step(-1)));
     nav.appendChild(btn("오늘", "btn-ghost small", () => { tlAnchor = startOfDay(new Date()); renderProjectsPage(); }));
     nav.appendChild(btn("›", "btn-ghost small", () => step(1)));
@@ -2245,7 +2248,7 @@
     const days = Math.round((e - s) / 86400000);
     const pos = (key) => ((parseDay(key) - s) / 86400000 / days) * 100;
     const keyAt = (frac) => ymd(addDays(s, Math.max(0, Math.min(days - 1, Math.round(frac * days)))));
-    const shown = (p) => tlDone || p.status !== "done";
+    const shown = (p) => tlDone || phoneW() || p.status !== "done"; // the phone always shows finished ones (dimmed)
     const box = document.createElement("div");
     box.className = "tl card tl-" + tlRange;
     // scale: days for a month, months otherwise (weekends / month starts are shaded lines)
@@ -2256,7 +2259,11 @@
       scale += `<span class="tl-tick mo" style="left:${pos(ymd(d))}%;width:${((nx - d) / 86400000 / days) * 100}%">${d.getMonth() + 1}월</span>`;
     }
     const t0 = todayStr(), todayIn = t0 >= ymd(s) && t0 < ymd(e);
-    box.innerHTML = `<div class="tl-row tl-head"><div class="tl-lbl muted">프로젝트</div><div class="tl-track">${scale}</div></div>`;
+    // phone: ‹ period › on top of the card (tap the period → today); PC keeps the toolbar
+    box.innerHTML = `<div class="tl-mnav"><button type="button" class="tl-mb" aria-label="이전">‹</button><button type="button" class="tl-ml" title="오늘로">${tlTitle(s)}</button><button type="button" class="tl-mb" aria-label="다음">›</button></div><div class="tl-row tl-head"><div class="tl-lbl muted">프로젝트</div><div class="tl-track">${scale}</div></div>`;
+    const mb = box.querySelectorAll(".tl-mnav button");
+    mb[0].onclick = () => tlStep(-1); mb[2].onclick = () => tlStep(1);
+    mb[1].onclick = () => { tlAnchor = startOfDay(new Date()); renderProjectsPage(); };
     const rows = document.createElement("div");
     rows.className = "tl-rows";
     box.appendChild(rows);
@@ -2309,7 +2316,7 @@
       } else {
         // no due date yet: drag across the row to give it a period
         row.classList.add("undated");
-        track.insertAdjacentHTML("beforeend", '<span class="tl-hint">막대를 끌어서 기간 정하기</span>');
+        track.insertAdjacentHTML("beforeend", '<span class="tl-hint"><span class="tl-hx">막대를 </span>끌어서 기간 정하기</span>');
         track.onpointerdown = (ev) => {
           if (ev.button !== 0) return;
           const rect = track.getBoundingClientRect();
@@ -2351,7 +2358,7 @@
       });
     });
     if (undated.length) {
-      rows.insertAdjacentHTML("beforeend", '<div class="tl-grp none"><span class="gbar"></span>마감 없음 · 막대를 끌어서 기간 정하기</div>');
+      rows.insertAdjacentHTML("beforeend", '<div class="tl-grp none"><span class="gbar"></span>마감 없음<span class="tl-hx"> · 막대를 끌어서 기간 정하기</span></div>');
       undated.forEach(([x, sub]) => rows.appendChild(addRow(x, sub)));
     }
     if (!roots.length) rows.innerHTML = '<div class="muted tl-empty">진행 중인 프로젝트가 없어요</div>';
@@ -2414,17 +2421,18 @@
       const last = mine.map((t) => (t.done && t.doneAt) || (t.created || "").slice(0, 10)).filter(Boolean).sort().pop();
       const idle = last ? Math.round((parseDay(t0) - parseDay(last)) / 86400000) : 0;
       const stale = p.status === "active" && c.open > 0 && idle >= 7;
+      const subs = descendantsOf(p.id).filter(visibleProj);
       const row =(x, cc, pc, sub) => {
         const r = document.createElement("li");
-        r.className = "link" + (sub ? " dp-sub" : "") + (!sub && stale ? " stale" : "");
+        r.className = "link" + (sub ? " dp-sub" : "") + (!sub && subs.length ? " has-sub" : "") + (!sub && stale ? " stale" : "");
         r.style.setProperty("--c", rootOf(x).color);
         r.innerHTML = `<span class="dp-name"><i></i><span></span></span><span class="dp-dd">${ddBadge(x.due, x.status === "done")}</span><span class="dp-bar"><i style="width:${pc}%"></i></span><span class="dp-cnt">${cc.done}/${cc.total}</span><span class="dp-pct">${pc}%</span>${!sub && stale ? `<span class="dp-warn" title="남은 할 일 ${cc.open}개">⚠ ${idle}일째</span>` : ""}`;
-        r.querySelector(".dp-name span").textContent = (sub ? "↳ " : "") + x.name;
+        r.querySelector(".dp-name span").textContent = x.name; // a sub-project is marked by its ▶
         r.onclick = () => openProject(x.id);
         progUl.appendChild(r);
       };
       row(p, c, pct, false);
-      descendantsOf(p.id).filter(visibleProj).forEach((s) => { const sc = todoCounts(s.id, true); row(s, sc, pctOf(sc), true); });
+      subs.forEach((s) => { const sc = todoCounts(s.id, true); row(s, sc, pctOf(sc), true); });
     });
     return dash;
   }

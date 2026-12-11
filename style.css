@@ -3895,3 +3895,58 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 .dash-due li.done .dash-t { text-decoration: line-through; color: var(--text-3); }
 .dash-due li.done .dash-tag, .dash-due li.done .chip { opacity: .55; }
 .dash-due .tcheck.on { background: var(--accent); border-color: var(--accent); }
+
+/* project progress: a sub-project is marked by a small ▶ in its color, lined up with the main ones */
+.dash-prog li.dp-sub .dp-name { padding-left: 0 !important; }
+.dash-prog li.dp-sub .dp-name i { display: block !important; width: 8px; height: 8px; border-radius: 0; background: var(--c); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.dash-prog li:not(.dp-sub) .dp-name i { border-radius: 50%; }
+.tl-mnav { display: none; }
+
+@media (max-width: 760px) {
+  /* progress card: no counts; a main project with sub-projects is just a heading */
+  .pj-dash .dash-card:has(.dash-prog) .card-title .muted { display: none; }
+  .dash-prog { gap: 0 !important; }
+  .dash-prog li { display: grid !important; grid-template-columns: minmax(0, 1fr) 40px; grid-template-areas: "name name" "bar pct"; column-gap: 10px; row-gap: 7px; height: auto !important; padding: 9px 6px !important; align-items: center; }
+  .dash-prog li.has-sub { grid-template-areas: "name name"; padding-bottom: 2px !important; }
+  .dash-prog li.has-sub .dp-bar, .dash-prog li.has-sub .dp-pct, .dash-prog li .dp-cnt, .dash-prog li .dp-dd, .dash-prog li .dp-warn { display: none !important; }
+  .dash-prog li:not(.dp-sub):not(:first-child) { border-top: 1px solid var(--line-soft); margin-top: 6px; padding-top: 12px !important; border-radius: 0; }
+  .dash-prog li .dp-name { grid-area: name; flex: none !important; gap: 8px !important; }
+  .dash-prog li.dp-sub .dp-name { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+  .dash-prog li .dp-bar { grid-area: bar; width: auto !important; height: 7px !important; opacity: 1 !important; margin: 0 !important; }
+  .dash-prog li .dp-pct { grid-area: pct; width: auto !important; }
+
+  /* timeline: one tidy tool row; the period with ‹ › sits on top of the card */
+  #pjTools { flex-wrap: nowrap !important; justify-content: space-between !important; overflow: visible !important; gap: 8px !important; }
+  #pjTools > * { flex: none !important; }
+  #pjTools .tl-nav, #pjTools .scope-chip { display: none !important; }
+  .tl-mnav { display: flex; align-items: center; justify-content: center; gap: 6px; height: 46px; border-bottom: 1px solid var(--line-soft); }
+  .tl-mnav button { border: 0; background: none; font: inherit; cursor: pointer; }
+  .tl-mnav .tl-mb { width: 34px; height: 34px; border-radius: 10px; font-size: 18px; color: var(--text-3); }
+  .tl-mnav .tl-ml { padding: 4px 8px; font-size: 15px; font-weight: 800; color: var(--text); }
+  /* each project: name on its own line, the bar across the whole card under it */
+  .tl { --lbl: 0px !important; }
+  .tl-row { grid-template-columns: 1fr !important; grid-template-rows: auto 24px; min-height: 0 !important; padding-bottom: 8px; }
+  .tl-row .tl-lbl { height: 28px !important; padding: 6px 14px 0 !important; }
+  .tl-row.sub .tl-lbl { padding-left: 14px !important; }
+  .tl-row .tl-track { border-left: 0 !important; margin: 0 14px; height: 24px !important; min-height: 0 !important; }
+  .tl.tl-m .tl-rows .tl-track { background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 31 * 7 - 1px), var(--line-soft) calc(100% / 31 * 7 - 1px) calc(100% / 31 * 7)); }
+  .tl-row .tl-bar { top: 5px !important; height: 14px !important; transform: none !important; }
+  .tl-row .tl-bt { display: none; }
+  .tl-head { grid-template-rows: 26px !important; padding-bottom: 0; }
+  .tl-head .tl-lbl { display: none !important; }
+  .tl-head .tl-track { height: 26px !important; }
+  .tl.tl-m .tl-head .tl-tick { color: transparent !important; border: 0 !important; overflow: visible; background: none !important; }
+  .tl.tl-m .tl-head .tl-tick:nth-child(7n+1) { color: var(--text-3) !important; font-size: 11px !important; font-weight: 700; text-align: left !important; }
+  .tl-hint { left: 8px !important; font-size: 11px !important; white-space: nowrap; }
+  .tl-hx { display: none; }
+  .tl-row.done .nm { text-decoration: line-through; opacity: .55; }
+  .tl-row.done .tl-bar { opacity: .4; }
+
+  /* U2: a lighter title */
+  .ph-title { font-size: 15.5px !important; font-weight: 700 !important; }
+  .ph-mid > button { color: var(--text-3) !important; }
+}
+@media (max-width: 760px) {
+  .tl-row.sub .tl-lbl .dot { border-radius: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .tl-row.sub .tl-lbl { font-size: 12.5px; }
+}
