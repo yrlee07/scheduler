@@ -1085,6 +1085,7 @@ function upOne() {
   const open = (id) => $(id) && !$(id).classList.contains("hidden");
   const sc = document.querySelector(".scope-overlay:not(.exit-overlay)");
   if (sc) { const no = sc.querySelector(".scope-no"); if (no) no.click(); else sc.remove(); return true; }
+  if (document.body.classList.contains("ph-dial-on")) { document.body.classList.remove("ph-dial-on"); return true; }
   if (popup) { closePopup(); return true; }
   if (document.querySelector(".dd-menu")) { document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); document.body.click(); if (!document.querySelector(".dd-menu")) return true; document.querySelectorAll(".dd-menu").forEach((m) => m.remove()); return true; }
   if (open("modalOverlay")) { closeEditor(); return true; }
@@ -1625,8 +1626,11 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     add.className = "ph-sheet ph-add hidden";
     add.innerHTML = '<div class="ph-handle"></div><div class="ph-add-head"><b class="ph-add-t"></b><div class="segmented ph-kind"></div><button type="button" class="link-btn ph-close">취소</button></div><div class="ph-add-body"></div>';
     const fab = document.createElement("button");
-    fab.type = "button"; fab.className = "ph-fab hidden"; fab.textContent = "＋"; fab.title = "추가";
-    document.body.append(dim, more, add, fab);
+    fab.type = "button"; fab.className = "ph-fab hidden"; fab.innerHTML = '<span class="fx">＋</span>'; fab.title = "추가";
+    // ＋ opens a menu of what to add (the button morphs into ×)
+    const dialDim = document.createElement("div"); dialDim.className = "ph-dial-dim";
+    const dial = document.createElement("div"); dial.className = "ph-dial";
+    document.body.append(dim, more, add, dialDim, dial, fab);
     const sections = {};
     [["calendar", "캘린더"], ["projects", "할 일 · 프로젝트"], ["journal", "다이어리"], ["all", "화면"]].forEach(([k, l]) => {
       const s = document.createElement("section");
@@ -1644,10 +1648,11 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     };
     dim.onclick = () => closeAll();
     add.querySelector(".ph-close").onclick = () => closeAll();
-    fab.onclick = () => fabAction();
+    fab.onclick = () => (document.body.classList.contains("ph-dial-on") ? dialClose() : dialOpen());
+    dialDim.onclick = () => dialClose();
     // a form sent from the sheet closes it (the list below is drawn again)
     add.addEventListener("submit", () => setTimeout(() => { if (!add.classList.contains("hidden")) closeAll(); }, 60));
-    ui = { top, bar, moreBtn, dim, more, add, fab, sections };
+    ui = { top, bar, moreBtn, dim, more, add, fab, sections, dial };
     return ui;
   }
 
@@ -1770,6 +1775,61 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     }
     return null;
   }
+  /* ---- ＋ menu: 일정 · 할 일 · 기록 · 지출·수입 · 프로젝트 ---- */
+  const later = (ms) => new Promise((r) => setTimeout(r, ms));
+  function openKind(k) {
+    $p("newEventBtn").click();
+    setTimeout(() => { const b = document.querySelector(`#fKind [data-k="${k}"]`); if (b) b.click(); }, 40);
+  }
+  function inProject() { return curTab() === "projects" && shown(document.querySelector("#projMain .pd-head")); }
+  function projectForm(i) {
+    const x = fabTarget();
+    if (!x || !x.forms || !x.forms[i]) return false;
+    openAdd(x.title, x.forms);
+    const k = ui.add.querySelectorAll(".ph-kind button")[i]; if (k) k.click();
+    return true;
+  }
+  async function moneyAdd() {
+    if (curTab() !== "journal") { const t = [...document.querySelectorAll("#tabs button")].find((b) => b.textContent.includes("다이어리")); if (t) t.click(); else Workspace.showTab("journal"); await later(250); }
+    const m = document.querySelector('#jMode [data-m="money"]');
+    if (m && !m.classList.contains("active")) { m.click(); await later(300); }
+    fabAction();
+  }
+  async function projectAdd() {
+    if (curTab() !== "projects") { const t = [...document.querySelectorAll("#tabs button")].find((b) => b.textContent.includes("할 일")); if (t) t.click(); else Workspace.showTab("projects"); await later(250); }
+    const v = document.querySelector('#pjMode [data-v="proj"]');
+    if (v && !v.classList.contains("active")) { v.click(); await later(250); }
+    const b = $p("newProjectBtn"); if (b) b.click();
+    // bring the new project into view
+    await later(250);
+    const a = document.activeElement, c = (a && a.closest && a.closest(".pj-card")) || [...document.querySelectorAll("#page-projects .pj-card")].pop();
+    if (c) c.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  const DIAL = [
+    ["📁", "프로젝트", () => projectAdd()],
+    ["💰", "지출 · 수입", () => moneyAdd()],
+    ["📝", "기록", () => { if (!(inProject() && projectForm(1))) openKind("log"); }],
+    ["✅", "할 일", () => { if (!(inProject() && projectForm(0))) openKind("todo"); }],
+    ["📅", "일정", () => openKind("event")],
+  ];
+  function dialOpen() {
+    closeAll();
+    const d = ui.dial;
+    d.innerHTML = "";
+    DIAL.forEach(([ic, label, fn], i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.style.setProperty("--i", String(DIAL.length - 1 - i));
+      b.style.setProperty("--dy", (DIAL.length - i) * 62 + "px");
+      b.innerHTML = `<i>${ic}</i><span>${label}</span>`;
+      b.onclick = () => { dialClose(); fn(); };
+      d.appendChild(b);
+    });
+    void d.offsetWidth;
+    document.body.classList.add("ph-dial-on");
+  }
+  function dialClose() { document.body.classList.remove("ph-dial-on"); }
+  window.phoneDialClose = dialClose;
   function fabAction() {
     const x = fabTarget();
     if (!x) return;
@@ -1915,7 +1975,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       drawBar();
-      ui.fab.classList.toggle("hidden", !fabTarget() || window.phoneSheetOpen());
+      ui.fab.classList.toggle("hidden", window.phoneSheetOpen() || !!document.querySelector("#modalOverlay:not(.hidden)"));
       drawToday();
       drawAddRows();
     });
