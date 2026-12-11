@@ -1805,17 +1805,20 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     const a = document.activeElement, c = (a && a.closest && a.closest(".pj-card")) || [...document.querySelectorAll("#page-projects .pj-card")].pop();
     if (c) c.scrollIntoView({ block: "center", behavior: "smooth" });
   }
-  const DIAL = [
-    ["📁", "프로젝트", () => projectAdd()],
-    ["💰", "지출 · 수입", () => moneyAdd()],
-    ["📝", "기록", () => { if (!(inProject() && projectForm(1))) openKind("log"); }],
-    ["✅", "할 일", () => { if (!(inProject() && projectForm(0))) openKind("todo"); }],
-    ["📅", "일정", () => openKind("event")],
-  ];
+  // what ＋ offers on each tab (tabs not listed get no ＋)
+  const DIAL_ITEMS = {
+    log: ["📝", "기록", () => { if (!(curTab() === "projects" && projectForm(1))) openKind("log"); }],
+    todo: ["✅", "할 일", () => { if (!(curTab() === "projects" && projectForm(0))) openKind("todo"); }],
+    event: ["📅", "일정", () => openKind("event")],
+  };
+  const DIAL_TABS = { calendar: ["log", "todo", "event"], projects: ["log", "todo"] };
+  const dialFor = () => (DIAL_TABS[curTab()] || []).map((k) => DIAL_ITEMS[k]);
   function dialOpen() {
     closeAll();
     const d = ui.dial;
     d.innerHTML = "";
+    const DIAL = dialFor();
+    if (!DIAL.length) return;
     DIAL.forEach(([ic, label, fn], i) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -1871,7 +1874,9 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
   // the ledger form is drawn again when 지출 ⇄ 수입 flips: put the new one in the open sheet
   window.phoneRefreshAdd = () => {
     if (!ui || ui.add.classList.contains("hidden") || !addForms.some((f) => f.classList.contains("js-add"))) return;
+    ui.add.classList.add("no-anim"); ui.dim.classList.add("no-anim");
     closeAll(); fabAction();
+    setTimeout(() => { ui.add.classList.remove("no-anim"); ui.dim.classList.remove("no-anim"); }, 400);
   };
   window.phoneSheetOpen = () => !!(ui && (!ui.add.classList.contains("hidden") || !ui.more.classList.contains("hidden")));
   window.phoneCloseSheets = closeAll;
@@ -1975,7 +1980,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       drawBar();
-      ui.fab.classList.toggle("hidden", window.phoneSheetOpen() || !!document.querySelector("#modalOverlay:not(.hidden)"));
+      ui.fab.classList.toggle("hidden", !dialFor().length || window.phoneSheetOpen() || !!document.querySelector("#modalOverlay:not(.hidden)"));
       drawToday();
       drawAddRows();
     });

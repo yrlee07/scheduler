@@ -3844,3 +3844,5 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   /* editor window: the 일정 · 할 일 · 기록 row never squashes when the keyboard makes the window short */
   #eventForm > * { flex-shrink: 0 !important; }
 }
+/* 지출 ⇄ 수입: the window stays put, only the switch slides */
+.ph-sheet.no-anim, .ph-dim.no-anim { animation: none !important; transition: none !important; }
