@@ -3817,3 +3817,9 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .jd-input .jsec, .jd-input .jd-free { padding-left: 0 !important; padding-right: 0 !important; }
 }
 @media (max-width: 359px) { :root { --ph-x: 12px; } }
+/* phone: everything in U sits on the vertical middle of its 63 */
+@media (max-width: 760px) {
+  .topbar { height: 63px !important; min-height: 63px !important; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center !important; }
+  .topbar > * { margin-top: 0 !important; margin-bottom: 0 !important; align-self: center !important; }
+  .ph-bar { align-items: center !important; }
+}
