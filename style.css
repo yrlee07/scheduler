@@ -3994,3 +3994,36 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .ph-show-row.on .ps-sw { background: var(--accent); }
   .ph-show-row.on .ps-sw::after { transform: translateX(18px); }
 }
+@media (max-width: 760px) {
+  /* 오늘 card: three centered areas split by thin lines */
+  .ph-today .pt-n > div { text-align: center; }
+  .ph-today .pt-n > div + div { border-left: 1px solid var(--line-soft); }
+  /* view switch: the current view in the main colour, sliding like the bottom tabs */
+  #page-calendar > .toolbar #viewSwitch.sl > .slide-thumb { background: var(--accent) !important; box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 30%, transparent) !important; }
+  #page-calendar > .toolbar #viewSwitch button.active { color: #fff !important; }
+}
+@media (max-width: 760px) {
+  /* phone list: every marker in one column, so all titles start at one x */
+  .fc-phoneList-view .fc-list-event-graphic { width: 18px; text-align: center; }
+  .fc-phoneList-view .todo-ev .fc-list-event-dot { display: inline-block; box-sizing: border-box; width: 17px; height: 17px; border: 2px solid var(--c, var(--text-3)) !important; border-radius: 5px; background: transparent; position: relative; vertical-align: middle; cursor: pointer; }
+  .fc-phoneList-view .todo-ev.done .fc-list-event-dot { background: var(--c, var(--text-3)); }
+  .fc-phoneList-view .todo-ev.done .fc-list-event-dot::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .fc-phoneList-view .log-ev .fc-list-event-dot { border: 0 !important; width: auto; height: auto; background: none; }
+  .fc-phoneList-view .log-ev .fc-list-event-dot::before { content: "✎"; font-size: 15px; color: var(--c, var(--text-3)); }
+  /* title on one line (…), project · bundle under it; the block sits in the middle of the row */
+  .fc-phoneList-view .fc-list-event-title { width: 100%; max-width: 0; }
+  .fc-phoneList-view .pl-t { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+  .fc-phoneList-view .pl-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fc-phoneList-view .todo-ev.done .pl-t { text-decoration: line-through; color: var(--text-3); }
+}
+@media (max-width: 760px) {
+  /* view switch: the highlight sits with the same gap above and below */
+  #page-calendar > .toolbar #viewSwitch { box-sizing: border-box; }
+  #page-calendar > .toolbar #viewSwitch button { height: 26px !important; }
+  /* the same 12 between switch row · 오늘 card · list · bottom tabs */
+  body.ph #page-calendar > .toolbar { padding-bottom: 0 !important; }
+  #page-calendar .calendar-wrap { gap: 0 !important; padding-top: 12px !important; padding-bottom: 9px !important; }
+  #phToday { margin-bottom: 12px !important; }
+  #calMemo:empty { display: none !important; }
+  #calMemo:not(:empty) { margin-top: 12px; }
+}

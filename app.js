@@ -974,7 +974,7 @@ function buildCalendar() {
     eventClick: (info) => {
       info.jsEvent.preventDefault();
       const e = info.event, p = e.extendedProps;
-      if (p.kind) return Workspace.calItemAction(p, info.jsEvent.target.closest(".ti-check") ? "toggle" : "open");
+      if (p.kind) return Workspace.calItemAction(p, info.jsEvent.target.closest(".ti-check") || (p.kind === "todo" && info.jsEvent.target.closest(".fc-list-event-graphic")) ? "toggle" : "open");
       openEditor({ ...p, title: e.title, start: e.start, end: e.end || (e.allDay ? addDays(e.start, 1) : new Date(e.start.getTime() + 3600000)), allDay: e.allDay });
     },
     select: (info) => {
@@ -1001,6 +1001,16 @@ function buildCalendar() {
     },
     eventContent: (arg) => {
       const x = arg.event.extendedProps;
+      if (x.kind && arg.view.type === "phoneList") {
+        // phone list: the checkbox / ✎ sits in the marker column (like an event's dot); title, then project · bundle under it
+        const w = document.createElement("div");
+        w.className = "pl-ev";
+        const sub = [x.project, x.bundle].filter(Boolean).join(" · ");
+        w.innerHTML = '<div class="pl-t"></div>' + (sub ? '<div class="pl-sub"></div>' : "");
+        w.firstChild.textContent = arg.event.title;
+        if (sub) w.lastChild.textContent = sub;
+        return { domNodes: [w] };
+      }
       if (x.kind) {
         // app to-do (checkbox) or project due date (flag)
         const w = document.createElement("div");
@@ -1935,7 +1945,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
   function drawToday() {
     const wrap = document.querySelector("#page-calendar .calendar-wrap");
     let card = $p("phToday");
-    const want = on && calendar && calendar.view.type === "phoneList";
+    const want = on && calendar && !["threeWeek", "dayGridMonth"].includes(calendar.view.type); // 목록 · 3일 · 일 (not 3주: its cells would get cut)
     if (!want) { if (card) card.remove(); return; }
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
     const t1 = addDays(t0, 1);
