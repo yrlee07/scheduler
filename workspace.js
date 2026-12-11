@@ -1228,9 +1228,32 @@
       b.onclick = () => { setCat = c.id; store("setCat", c.id); setQuery = ""; ov.querySelector(".set-search").value = ""; renderSettings(true); };
       nav.appendChild(b);
     });
+    const ink = document.createElement("i");
+    ink.className = "set-ink";
+    nav.appendChild(ink);
     const q = ov.querySelector(".set-search");
     q.oninput = () => { setQuery = q.value.trim(); renderSettings(true); };
     renderSettings(true);
+    // first placement without the slide
+    ink.classList.add("no-anim");
+    setInk();
+    requestAnimationFrame(() => requestAnimationFrame(() => ink.classList.remove("no-anim")));
+  }
+  // the tab indicator: slides under the chosen category (phone)
+  function setInk() {
+    const ov = $("settingsOverlay");
+    const nav = ov && ov.querySelector(".set-cats"), ink = nav && nav.querySelector(".set-ink");
+    if (!ink) return;
+    const b = nav.querySelector("button.active");
+    if (!b) { ink.style.opacity = "0"; return; }
+    ink.style.opacity = "";
+    ink.style.transform = `translateX(${b.offsetLeft}px)`;
+    ink.style.width = b.offsetWidth + "px";
+    const sc = nav.parentElement;
+    if (sc && sc.scrollWidth > sc.clientWidth) {
+      const to = b.offsetLeft + nav.offsetLeft - (sc.clientWidth - b.offsetWidth) / 2;
+      sc.scrollTo({ left: Math.max(0, to), behavior: ink.classList.contains("no-anim") ? "auto" : "smooth" });
+    }
   }
   // redraws the right side (keeps its scroll position unless the category changed)
   function renderSettings(top = false) {
@@ -1240,6 +1263,7 @@
     const body = ov.querySelector(".set-body");
     const keep = top === true ? 0 : body.scrollTop;
     ov.querySelectorAll(".set-cats button").forEach((b) => b.classList.toggle("active", !setQuery && b.dataset.cat === setCat));
+    setInk();
     body.innerHTML = "";
     if (setQuery) {
       ov.querySelector(".set-h").textContent = "검색 결과";
