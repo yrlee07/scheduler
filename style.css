@@ -3711,3 +3711,28 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 }
 /* the phone's bottom tab bar stays fixed (the sliding highlight must not make it relative) */
 @media (max-width: 760px) { .tabs.sl, #tabs.sl { position: fixed !important; } }
+
+/* phone calendar: view switch and 일정 · 할 일 · 기록 right on the screen (no popup) */
+@media (max-width: 760px) {
+  #page-calendar > .toolbar { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px !important; padding: 0 12px 10px !important; height: auto !important; min-height: 0 !important; border: 0 !important; background: none !important; }
+  #page-calendar > .toolbar > :not(#viewSwitch):not(#calLayers):not(#calMemoBtn) { display: none !important; }
+  #page-calendar > .toolbar #viewSwitch { order: 1; flex: 1 1 100%; display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; height: 38px; box-sizing: border-box; margin: 0 !important; }
+  #page-calendar > .toolbar #viewSwitch button { font-size: 13.5px; font-weight: 700; padding: 0 !important; }
+  #page-calendar > .toolbar #calLayers { order: 2; flex: 1 1 auto; display: flex !important; gap: 6px; margin: 0 !important; }
+  #page-calendar > .toolbar #calLayers button { flex: 1; height: 34px; justify-content: center; font-size: 13px; padding: 0 8px !important; }
+  #page-calendar > .toolbar #calMemoBtn { order: 3; flex: none; height: 34px; font-size: 13px; padding: 0 10px !important; margin: 0 !important; }
+  .ph-title.tap { cursor: pointer; }
+}
+@media (max-width: 760px) {
+  .topbar { height: 62px !important; padding-top: 10px !important; box-sizing: border-box; align-items: center; }
+  #page-calendar > .toolbar { padding: 4px 12px 8px !important; }
+  #page-calendar > .toolbar::before, #page-calendar > .toolbar::after { display: none !important; }
+  #page-calendar > .toolbar #viewSwitch button { display: flex !important; align-items: center; justify-content: center; height: 100%; }
+  #page-calendar > .toolbar #viewSwitch button[style*="none"], #page-calendar > .toolbar #viewSwitch button.hidden { display: none !important; }
+  #page-calendar > .toolbar #calLayers { flex: 1 1 0; min-width: 0; }
+  #page-calendar > .toolbar #calLayers button { height: 32px !important; min-width: 0; border-radius: 99px !important; box-shadow: none !important; font-weight: 700; white-space: nowrap; }
+  #page-calendar > .toolbar #calLayers button.on, #page-calendar > .toolbar #calLayers button.active { background: var(--accent-soft) !important; color: var(--text) !important; border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important; }
+  #page-calendar > .toolbar #calMemoBtn { height: 32px !important; border-radius: 99px !important; font-size: 0 !important; }
+  #page-calendar > .toolbar #calMemoBtn::after { content: "📄 메모"; font-size: 13px; font-weight: 700; }
+}
+@media (max-width: 760px) { #page-calendar > .toolbar #viewSwitch button[data-view="timeGridWeek"] { display: none !important; } }

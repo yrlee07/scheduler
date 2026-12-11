@@ -1614,7 +1614,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     bar.className = "ph-bar";
     top.insertBefore(bar, $p("tabs"));
     const moreBtn = document.createElement("button");
-    moreBtn.type = "button"; moreBtn.className = "icon-btn ph-more-btn"; moreBtn.textContent = "⋯"; moreBtn.title = "더보기";
+    moreBtn.type = "button"; moreBtn.className = "icon-btn ph-more-btn"; moreBtn.textContent = "⚙"; moreBtn.title = "설정";
     top.appendChild(moreBtn);
     const dim = document.createElement("div");
     dim.className = "ph-dim hidden";
@@ -1635,7 +1635,13 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       more.querySelector(".ph-more-body").appendChild(s);
       sections[k] = s.querySelector(".ph-sec-b");
     });
-    moreBtn.onclick = () => openMore();
+    // ⚙: this tab's settings, straight away
+    moreBtn.onclick = () => {
+      closeAll();
+      const t = curTab();
+      const b = $p(t === "calendar" ? "calSettingsBtn" : t === "journal" ? "jSettingsBtn" : "settingsBtn") || $p("settingsBtn") || $p("calSettingsBtn");
+      if (b) b.click();
+    };
     dim.onclick = () => closeAll();
     add.querySelector(".ph-close").onclick = () => closeAll();
     fab.onclick = () => fabAction();
@@ -1646,7 +1652,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
   }
 
   const PARK = {
-    calendar: ["todayBtn", "calLayers", "calMemoBtn", ".cal-menu-wrap", "calSettingsBtn"],
+    calendar: ["todayBtn", ".cal-menu-wrap", "calSettingsBtn"],
     projects: ["settingsBtn"],
     journal: ["jMonthBtn", "jSettingsBtn"],
     all: ["themeBtn", "refreshBtn"],
@@ -1707,15 +1713,15 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     const mid = document.createElement("div");
     mid.className = "ph-mid";
     if (t === "calendar") {
-      mid.append(navBtn("‹", () => $p("prevBtn").click()), Object.assign(document.createElement("b"), { className: "ph-title", textContent: $p("title").textContent }), navBtn("›", () => $p("nextBtn").click()));
+      const ttl = Object.assign(document.createElement("b"), { className: "ph-title tap", textContent: $p("title").textContent, title: "오늘로" });
+      ttl.onclick = () => $p("todayBtn").click();
+      mid.append(navBtn("‹", () => $p("prevBtn").click()), ttl, navBtn("›", () => $p("nextBtn").click()));
       bar.appendChild(mid);
-      const act = document.querySelector("#viewSwitch button.active");
-      const v = pill((act ? act.textContent.trim() : "보기") + " ▾", (e) => viewMenu(e.currentTarget));
-      bar.appendChild(v);
     } else if (t === "journal") {
       mid.append(navBtn("‹", () => $p("jPrev").click()), Object.assign(document.createElement("b"), { className: "ph-title", textContent: $p("jTitle").textContent }), navBtn("›", () => $p("jNext").click()));
       bar.appendChild(mid);
       if (shown($p("jToday")) || $p("jToday")) bar.appendChild(pill("오늘", () => $p("jToday").click()));
+      if ($p("jMonthBtn") && document.querySelector("#jMode .active[data-m=diary]")) bar.appendChild(pill("📅", () => $p("jMonthBtn").click()));
     } else if (t === "projects") {
       const name = document.querySelector("#projMain .pd-name");
       if (name && shown(document.querySelector("#projMain .pd-head"))) {
