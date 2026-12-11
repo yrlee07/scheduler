@@ -3709,3 +3709,5 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 @media (max-width: 760px) {
   .ph-add-body form .dd:not(:has(.dd-caret))::after { content: "›"; margin-left: auto; font-size: 18px; color: var(--text-3); }
 }
+/* the phone's bottom tab bar stays fixed (the sliding highlight must not make it relative) */
+@media (max-width: 760px) { .tabs.sl, #tabs.sl { position: fixed !important; } }

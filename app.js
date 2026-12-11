@@ -1104,11 +1104,12 @@ function askExit(stay) {
   const cancel = () => { box.remove(); stay(); };
   box.querySelector(".scope-no").onclick = cancel;
   box.onmousedown = (e) => { if (e.target === box) cancel(); };
-  box.querySelector(".scope-yes").onclick = () => {
-    if (window.Workspace && Workspace.flushAll) Workspace.flushAll();
-    window.close();
-    // a browser tab cannot close itself: the next back press leaves
-    setTimeout(() => { const t = box.querySelector(".scope-title"); if (t) t.textContent = "뒤로가기를 한 번 더 누르면 종료돼요"; box.querySelector(".scope-yes").remove(); }, 400);
+  box.querySelector(".scope-yes").onclick = async () => {
+    // save first (briefly), then leave: stepping back past the app's first page closes an installed app
+    try { const r = window.Workspace && Workspace.flushAll && Workspace.flushAll(); if (r && r.then) await Promise.race([r, new Promise((ok) => setTimeout(ok, 1200))]); } catch (e) {}
+    box.remove();
+    try { window.close(); } catch (e) {}
+    history.back();
   };
   document.body.appendChild(box);
 }
