@@ -1772,7 +1772,9 @@
     card.innerHTML = '<div class="mc-bar"><input class="input mc-q" placeholder="🔍 제목·메모 검색" maxlength="60"></div><ul class="mc-items scroll-list"></ul>';
     if (opt.head) card.insertBefore(opt.head, card.firstChild);
     const bar = card.querySelector(".mc-bar");
-    bar.appendChild(seg(opt.kinds, opt.kind, opt.setKind));
+    // phone: short labels so 날짜·프로젝트 and the kinds share one row
+    const phoneNarrow = window.matchMedia && matchMedia("(max-width: 760px)").matches;
+    bar.appendChild(seg(phoneNarrow ? opt.kinds.map(([k, l, ...r]) => [k, String(l).replace(/ 메모$/, ""), ...r]) : opt.kinds, opt.kind, opt.setKind));
     // inside one project the memos are always by date (no grouping toggle)
     const byOf = () => (opt.sub ? "date" : mcBy);
     if (!opt.sub) {

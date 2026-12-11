@@ -3736,3 +3736,58 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #page-calendar > .toolbar #calMemoBtn::after { content: "📄 메모"; font-size: 13px; font-weight: 700; }
 }
 @media (max-width: 760px) { #page-calendar > .toolbar #viewSwitch button[data-view="timeGridWeek"] { display: none !important; } }
+
+/* ===== v21 phone ===== */
+@media (max-width: 760px) {
+  /* input sheets and the event editor open as a window in the middle (stays above the keyboard) */
+  #modalOverlay { place-items: center !important; padding: 12px !important; }
+  #modalOverlay .modal { width: 100% !important; max-height: 86dvh !important; border-radius: 22px !important; padding: 18px 16px 16px !important; animation: phPop .2s cubic-bezier(.2,.8,.2,1) !important; }
+  .ph-sheet.ph-add { left: 12px !important; right: 12px !important; bottom: auto !important; top: 50% !important; translate: 0 -50%; max-height: 86dvh !important; border-radius: 22px !important; padding: 12px 16px 16px !important; box-shadow: 0 20px 60px rgba(0,0,0,.45) !important; animation: phPop .2s cubic-bezier(.2,.8,.2,1) !important; }
+  .ph-sheet.ph-add .ph-grab { display: none !important; }
+  /* calendar: 일정 · 할 일 · 기록 in the main color when on; even gaps */
+  #page-calendar > .toolbar { padding: 6px 12px 10px !important; gap: 8px !important; }
+  #page-calendar > .toolbar #calLayers button.on { background: var(--accent) !important; color: #fff !important; border-color: transparent !important; }
+  #page-calendar > .toolbar #calLayers button.on span[class^="lk-"] { border-left-color: #fff !important; }
+  #page-calendar .calendar-wrap { padding-top: 0 !important; }
+  /* with 메모 open the calendar keeps its height and the page scrolls down to the memos */
+  #page-calendar .calendar-wrap.memo-on { overflow-y: auto !important; }
+  #page-calendar .calendar-wrap.memo-on > #calendar { flex: none !important; height: calc(100dvh - 300px - env(safe-area-inset-bottom)) !important; min-height: 420px !important; }
+  #page-calendar .calendar-wrap.memo-on > .cal-memo { flex: none !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-top: 12px; }
+  #page-calendar .calendar-wrap.memo-on > .cal-memo .scroll-list { max-height: none !important; overflow: visible !important; }
+  /* memos: no search box; 날짜 · 프로젝트 sits in its place */
+  .mc-bar .mc-q { display: none !important; }
+  .mc-bar { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; overflow-x: auto; scrollbar-width: none; }
+  .mc-bar > .mc-by { order: -1; flex: none; }
+  .mc-bar > .segmented { flex: none; }
+  .mc-bar > .segmented button { padding-left: 9px !important; padding-right: 9px !important; white-space: nowrap; }
+  /* dashboard: straight to 다가오는 마감 */
+  .pj-dash .dash-stats { display: none !important; }
+  /* diary: a line between 자유 메모 and 오늘의 구절 */
+  #jInput > .jd-free { border-bottom: 1px solid var(--line-soft) !important; padding-bottom: 18px !important; margin-bottom: 2px !important; }
+  #jInput > .jd-free textarea { min-height: 180px; }
+  /* routine: name on top, the seven days fit underneath */
+  .rt-grid { overflow-x: visible !important; }
+  .rt-grid .rt-row { min-width: 0 !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; column-gap: 2px !important; row-gap: 6px !important; padding: 8px 2px !important; }
+  .rt-grid .rt-hrow > :not(.rt-dh) { display: none !important; }
+  .rt-grid .rt-hrow { padding: 4px 2px !important; min-height: 0 !important; }
+  .rt-grid .rt-row:not(.rt-hrow) > .rt-name { grid-column: 1 / span 5; grid-row: 1; }
+  .rt-grid .rt-row:not(.rt-hrow) > .rt-wk { grid-column: 6; grid-row: 1; justify-self: end; }
+  .rt-grid .rt-row:not(.rt-hrow) > .rt-st { display: none !important; }
+  .rt-grid .rt-row:not(.rt-hrow) > .rt-more { grid-column: 7; grid-row: 1; justify-self: center; }
+  .rt-grid .rt-row:not(.rt-hrow) > .rt-cell { grid-row: 2; width: 34px; height: 34px; }
+  /* 지출처: rounded like the other boxes */
+  .ph-add-body .js-input, .ph-add-body .js-amt-in { border-radius: 14px !important; }
+  /* 다시 연결 inside the loading card */
+  .busy-box .g-renew { position: static !important; transform: none !important; pointer-events: auto; margin-top: 2px; font-size: 13px; padding: 10px 16px; }
+  .busy-bar:has(.g-renew) { pointer-events: auto; }
+  .busy-box:has(.g-renew) .busy-slow { display: none !important; }
+}
+@keyframes phPop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+/* PC too: 다시 연결 inside the loading card */
+.busy-box .g-renew { position: static; transform: none; pointer-events: auto; }
+.busy-bar:has(.g-renew) { pointer-events: auto; }
+.busy-box:has(.g-renew) .busy-slow { display: none; }
+@media (max-width: 760px) { .mc-bar > .segmented button { padding-left: 7px !important; padding-right: 7px !important; font-size: 12.5px !important; } }
+@media (max-width: 760px) { .ph-sheet .ph-add-body form.js-add .js-line .js-input, .ph-sheet .ph-add-body form.js-add .js-line .js-amt-in { border-radius: 14px !important; } }
+@media (max-width: 760px) { #eventForm .time-grid { grid-template-columns: 50px minmax(0, 1fr) 96px !important; } #eventForm .time-grid .input { min-width: 0 !important; width: 100% !important; box-sizing: border-box; } }
+@media (max-width: 760px) { #jInput > .j-pair::before { display: none !important; } #jInput > .j-pair > .jsec:first-child { padding-top: 16px !important; } }

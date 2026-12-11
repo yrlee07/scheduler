@@ -1990,3 +1990,14 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
   if (document.fonts) document.fonts.ready.then(() => placeAll(false));
   placeAll(false);
 })();
+
+/* no browser autofill bar (🔑 · 💳 · 📍) over the keyboard: nothing here is a login, card or address field */
+(() => {
+  const off = (root) => root.querySelectorAll && root.querySelectorAll("input:not([type=password]):not([autocomplete=off]), textarea:not([autocomplete=off]), form:not([autocomplete=off])").forEach((el) => {
+    el.setAttribute("autocomplete", "off");
+    el.setAttribute("data-lpignore", "true");
+    el.setAttribute("data-form-type", "other");
+  });
+  off(document);
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { off(n); if (n.matches && n.matches("input, textarea, form")) off(n.parentNode || document); } }))).observe(document.body, { childList: true, subtree: true });
+})();

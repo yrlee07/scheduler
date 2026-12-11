@@ -145,12 +145,27 @@
     return new Promise((res, rej) => {
       gClient.callback = (t) => {
         if (t.error) return rej(new Error(t.error_description || t.error));
-        gTok = { access: t.access_token, exp: Date.now() + (t.expires_in - 120) * 1000 }; set("g", gTok); set("gOk", true); res();
+        gTok = { access: t.access_token, exp: Date.now() + (t.expires_in - 120) * 1000 }; set("g", gTok); set("gOk", true); res(); setTimeout(() => gRememberHint(), 0);
       };
       gClient.error_callback = (e) => rej(new Error(e && e.type === "popup_closed" ? "로그인 창이 닫혔어요." : "구글 로그인이 막혔어요. 팝업을 허용해 주세요."));
-      gClient.requestAccessToken({ prompt });
+      const hint = get("gHint");
+      gClient.requestAccessToken(hint ? { prompt, hint } : { prompt });
     });
   }
+  // remember which Google account this is (only in this browser), so a renewal never asks to pick one
+  async function gRememberHint() {
+    if (get("gHint") || !gValid()) return;
+    try { const r = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary", { headers: { Authorization: "Bearer " + gTok.access } }); const j = await r.json(); if (j && j.id && j.id.includes("@")) set("gHint", j.id); } catch (e) {}
+  }
+  // renew quietly on the next tap before the hour runs out (pop-ups are only allowed right after a tap)
+  let gRenewing = null, gFailAt = 0;
+  function gRenewOnTap() {
+    if (!get("gOk") || gRenewing || Date.now() - gFailAt < 3 * 60 * 1000) return;
+    if (gTok && gTok.exp - Date.now() > 15 * 60 * 1000) return;
+    gRenewing = gLogin("").then(() => { gRememberHint(); const b = document.querySelector(".g-renew"); if (b && b._done) b._done(); }, () => { gFailAt = Date.now(); }).finally(() => { gRenewing = null; });
+  }
+  document.addEventListener("pointerup", gRenewOnTap, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter") gRenewOnTap(); }, true);
   // the browser token lasts an hour; a new one needs a tap (pop-ups are only allowed right after one)
   const gValid = () => gTok && Date.now() < gTok.exp;
   function gNeedTap() {
@@ -158,8 +173,13 @@
     gWait = new Promise((res, rej) => {
       const bar = document.createElement("button");
       bar.className = "g-renew"; bar.type = "button"; bar.textContent = "🔄 구글 캘린더 다시 연결 (눌러 주세요)";
-      bar.onclick = () => gLogin("").then(() => { bar.remove(); gWait = null; res(); }, (e) => { bar.textContent = "🔄 다시 연결: " + e.message; });
-      document.body.appendChild(bar);
+      bar._done = () => { bar.remove(); gWait = null; res(); };
+      bar.onclick = (ev) => { ev.stopPropagation(); if (gRenewing) return; gLogin("").then(() => { gRememberHint(); bar._done(); }, (e) => { bar.textContent = "🔄 다시 연결: " + e.message; }); };
+      // while the loading card is up, the button sits inside it
+      const busyBar = document.getElementById("busyBar"), box = busyBar && busyBar.querySelector(".busy-box");
+      const place = () => { const inBusy = busyBar && busyBar.classList.contains("on"); const host = inBusy ? box : document.body; if (bar.parentNode !== host && bar.isConnected !== false) host.appendChild(bar); };
+      document.body.appendChild(bar); place();
+      if (busyBar) new MutationObserver(() => { if (bar.parentNode) place(); }).observe(busyBar, { attributes: true, attributeFilter: ["class"] });
     });
     return gWait;
   }
