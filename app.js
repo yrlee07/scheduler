@@ -807,6 +807,12 @@ function viewTitle(v) {
   if (v.type === "dayGridMonth") return `${s.getFullYear()}년 ${s.getMonth() + 1}월`;
   if (v.type === "threeWeek") return s.getMonth() === e.getMonth() ? `${md(s)} – ${e.getDate()}일` : `${md(s)} – ${md(e)}`;
   if (v.type === "timeGridDay") return `${s.getFullYear()}년 ${md(s)}`;
+  if (v.type === "agenda" || v.type === "phoneList") {
+    // 목록: by week number of the month (weeks start on Sunday), e.g. "12월 2–5주", "12월 5주 – 1월 3주"
+    const wk = (d) => Math.ceil((d.getDate() + new Date(d.getFullYear(), d.getMonth(), 1).getDay()) / 7);
+    if (s.getMonth() === e.getMonth()) return wk(s) === wk(e) ? `${s.getMonth() + 1}월 ${wk(s)}주` : `${s.getMonth() + 1}월 ${wk(s)}–${wk(e)}주`;
+    return `${s.getMonth() + 1}월 ${wk(s)}주 – ${e.getMonth() + 1}월 ${wk(e)}주`;
+  }
   return s.getMonth() === e.getMonth() ? `${md(s)} – ${e.getDate()}일` : `${md(s)} – ${md(e)}`;
 }
 function updateHeader() {
@@ -1723,6 +1729,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     bar.innerHTML = "";
     const mid = document.createElement("div");
     mid.className = "ph-mid";
+    if (t === "calendar" || t === "journal") mid.classList.add("ctr"); // a date: centered on the screen
     if (t === "calendar") {
       const ttl = Object.assign(document.createElement("b"), { className: "ph-title tap", textContent: $p("title").textContent, title: "오늘로" });
       ttl.onclick = () => $p("todayBtn").click();

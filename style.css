@@ -3881,3 +3881,12 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .set-ink.no-anim { transition: none; }
   html.calm .set-ink { transition: none; }
 }
+
+/* phone top bar: a date title sits in the middle of the screen, whatever is on its sides */
+@media (max-width: 760px) {
+  .topbar { position: relative; }
+  .ph-bar { position: static !important; }
+  .ph-mid.ctr { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); flex: none; width: max-content; max-width: calc(100% - 150px); z-index: 1; }
+  .ph-mid.ctr .ph-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ph-bar > .ph-mid.ctr + * { margin-left: auto; }
+}
