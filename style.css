@@ -3860,3 +3860,9 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #calendar .mo-none { padding: 28px 12px; text-align: center; color: var(--text-3); font-size: 14px; }
   #calendar.memo-only .fc-list-empty { display: none; }
 }
+
+/* phone sidebar: no 프로젝트 진행률; 오늘 (routines, events, to-dos) takes the room */
+@media (max-width: 760px) {
+  .sidebar #projPanel { display: none !important; }
+  .sidebar .today-panel { flex: 1 1 auto !important; min-height: 0; max-height: none !important; }
+}
