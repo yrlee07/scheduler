@@ -3846,3 +3846,17 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 }
 /* 지출 ⇄ 수입: the window stays put, only the switch slides */
 .ph-sheet.no-anim, .ph-dim.no-anim { animation: none !important; transition: none !important; }
+
+/* phone calendar: 메모 sits in the 일정 · 할 일 · 기록 group */
+@media (max-width: 760px) {
+  #page-calendar > .toolbar #calLayers { flex: 1 1 100% !important; }
+  #page-calendar > .toolbar #calLayers > button, #page-calendar > .toolbar #calLayers > #calMemoBtn { flex: 1 1 0 !important; min-width: 0; height: 32px !important; padding: 0 6px !important; border-radius: 99px !important; font-size: 13px !important; font-weight: 700; box-shadow: none !important; justify-content: center; display: inline-flex !important; align-items: center; gap: 4px; }
+  #page-calendar > .toolbar #calLayers > #calMemoBtn { border: 0 !important; background: none !important; color: var(--text-3) !important; margin: 0 !important; }
+  #page-calendar > .toolbar #calLayers > #calMemoBtn { font-size: 0 !important; }
+  #page-calendar > .toolbar #calLayers > #calMemoBtn::after { content: "📄 메모" !important; font-size: 13px; font-weight: 700; }
+  #page-calendar > .toolbar #calLayers > #calMemoBtn.active { background: var(--accent) !important; color: #fff !important; }
+  /* 목록 + 메모: only items that carry a memo */
+  #calendar.memo-only .fc-list-event:not(.has-memo), #calendar.memo-only .fc-list-day.mo-empty { display: none !important; }
+  #calendar .mo-none { padding: 28px 12px; text-align: center; color: var(--text-3); font-size: 14px; }
+  #calendar.memo-only .fc-list-empty { display: none; }
+}

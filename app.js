@@ -1035,6 +1035,7 @@ function buildCalendar() {
       if (proj && mins >= 60) { const l = document.createElement("span"); l.className = "ev-proj"; l.textContent = "📁 " + proj; wrap.appendChild(l); }
       return { domNodes: [wrap] };
     },
+    eventClassNames: (arg) => (hasMemoEv(arg.event) ? ["has-memo"] : []),
     eventDidMount: (arg) => {
       const p = arg.event.extendedProps;
       if (p.kind) {
@@ -1674,6 +1675,8 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       if (tn && TAB_SHORT[b.dataset.tab]) { b._full = tn.textContent; tn.textContent = TAB_SHORT[b.dataset.tab]; }
     });
     document.body.classList.add("ph");
+    const mb = $p("calMemoBtn"), lg = $p("calLayers");
+    if (mb && lg && mb.parentNode !== lg) lg.appendChild(mb);
     refresh();
   }
   function leave() {
@@ -1685,6 +1688,9 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       if (tn && b._full) tn.textContent = b._full;
     });
     document.body.classList.remove("ph");
+    const mb = $p("calMemoBtn"), lg = $p("calLayers");
+    if (mb && lg && mb.parentNode === lg) lg.after(mb);
+    setMemoOnly(false);
     document.querySelectorAll(".ph-addrow").forEach((r) => r.remove());
     ui.fab.classList.add("hidden");
   }
@@ -2065,4 +2071,53 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
   });
   off(document);
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { off(n); if (n.matches && n.matches("input, textarea, form")) off(n.parentNode || document); } }))).observe(document.body, { childList: true, subtree: true });
+})();
+
+
+/* ---------- phone 목록: 메모 = only the items that carry a memo ---------- */
+function hasMemoEv(ev) {
+  const p = ev.extendedProps || {};
+  try {
+    if (p.kind === "todo") { const t = window.Workspace && Workspace.todoById && Workspace.todoById(p.refId); return !!(t && (t.memo || "").trim()); }
+    if (p.kind === "log") { const l = window.Workspace && Workspace.logById && Workspace.logById(p.refId); return !!(l && (l.memo || "").trim()); }
+    if (p.kind) return false;
+    return !!(p.description || "").replace(/<[^>]*>/g, "").trim();
+  } catch (e) { return false; }
+}
+let memoOnly = false;
+function memoOnlyApply() {
+  const cal = document.getElementById("calendar");
+  if (!cal) return;
+  const onList = memoOnly && typeof calendar !== "undefined" && calendar && calendar.view.type === "phoneList";
+  cal.classList.toggle("memo-only", onList);
+  // a day with nothing left shows no heading either
+  let head = null, any = false, total = 0;
+  const flush = () => { if (head) head.classList.toggle("mo-empty", onList && !any); };
+  cal.querySelectorAll(".fc-list-table tr").forEach((tr) => {
+    if (tr.classList.contains("fc-list-day")) { flush(); head = tr; any = false; return; }
+    if (tr.classList.contains("fc-list-event") && tr.classList.contains("has-memo")) { any = true; total++; }
+  });
+  flush();
+  let none = cal.querySelector(".mo-none");
+  if (onList && !total) {
+    if (!none) { none = document.createElement("div"); none.className = "mo-none"; none.textContent = "이 기간에 메모가 있는 항목이 없어요"; (cal.querySelector(".fc-list .fc-scroller") || cal.querySelector(".fc-list") || cal).prepend(none); }
+  } else if (none) none.remove();
+}
+function setMemoOnly(v) {
+  memoOnly = v;
+  const b = document.getElementById("calMemoBtn");
+  if (b && document.body.classList.contains("ph")) b.classList.toggle("active", v && calendar && calendar.view.type === "phoneList");
+  memoOnlyApply();
+}
+(function memoOnlyHook() {
+  const b = document.getElementById("calMemoBtn");
+  if (!b || typeof calendar === "undefined" || !calendar) return setTimeout(memoOnlyHook, 300);
+  // on the phone list, 메모 filters instead of opening the memo panel
+  b.addEventListener("click", (e) => {
+    if (!document.body.classList.contains("ph") || calendar.view.type !== "phoneList") return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    setMemoOnly(!memoOnly);
+  }, true);
+  calendar.on("datesSet", () => { if (calendar.view.type !== "phoneList" && memoOnly) setMemoOnly(false); else setTimeout(memoOnlyApply, 0); });
+  calendar.on("eventsSet", () => setTimeout(memoOnlyApply, 0));
 })();
