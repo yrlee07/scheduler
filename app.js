@@ -1637,7 +1637,11 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     // ＋ opens a menu of what to add (the button morphs into ×)
     const dialDim = document.createElement("div"); dialDim.className = "ph-dial-dim";
     const dial = document.createElement("div"); dial.className = "ph-dial";
-    document.body.append(dim, more, add, dialDim, dial, fab);
+    // 표시 ▾ (calendar): which layers show, as switches
+    const show = document.createElement("div");
+    show.className = "ph-sheet ph-show hidden";
+    show.innerHTML = '<div class="ph-handle"></div><div class="ph-show-t">달력에 표시</div><div class="ph-show-body"></div>';
+    document.body.append(dim, more, add, show, dialDim, dial, fab);
     const sections = {};
     [["calendar", "캘린더"], ["projects", "할 일 · 프로젝트"], ["journal", "다이어리"], ["all", "화면"]].forEach(([k, l]) => {
       const s = document.createElement("section");
@@ -1659,7 +1663,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     dialDim.onclick = () => dialClose();
     // a form sent from the sheet closes it (the list below is drawn again)
     add.addEventListener("submit", () => setTimeout(() => { if (!add.classList.contains("hidden")) closeAll(); }, 60));
-    ui = { top, bar, moreBtn, dim, more, add, fab, sections, dial };
+    ui = { top, bar, moreBtn, dim, more, add, show, fab, sections, dial };
     return ui;
   }
 
@@ -1683,6 +1687,13 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     document.body.classList.add("ph");
     const mb = $p("calMemoBtn"), lg = $p("calLayers");
     if (mb && lg && mb.parentNode !== lg) lg.appendChild(mb);
+    const vs = $p("viewSwitch");
+    if (vs && !$p("phShow")) {
+      const c = document.createElement("button");
+      c.type = "button"; c.id = "phShow"; c.className = "ph-show-btn"; c.textContent = "표시 ▾";
+      c.onclick = openShow;
+      vs.after(c);
+    }
     refresh();
   }
   function leave() {
@@ -1696,9 +1707,35 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     document.body.classList.remove("ph");
     const mb = $p("calMemoBtn"), lg = $p("calLayers");
     if (mb && lg && mb.parentNode === lg) lg.after(mb);
+    $p("phShow")?.remove();
     setMemoOnly(false);
     document.querySelectorAll(".ph-addrow").forEach((r) => r.remove());
     ui.fab.classList.add("hidden");
+  }
+
+  /* ---- 표시 ▾: 일정 · 할 일 · 기록 · 메모 on/off in a bottom sheet ---- */
+  const SHOW_ICO = { ev: "📅", todo: "✅", log: "📝" };
+  function openShow() {
+    closeAll();
+    const body = ui.show.querySelector(".ph-show-body");
+    body.innerHTML = "";
+    const onList = calendar && calendar.view.type === "phoneList";
+    document.querySelectorAll("#calLayers button").forEach((b) => {
+      const memo = b.id === "calMemoBtn";
+      const row = document.createElement("button");
+      row.type = "button"; row.className = "ph-show-row";
+      const label = memo ? (onList ? "메모 있는 것만" : "메모 모아보기") : b.textContent.trim();
+      row.innerHTML = `<span class="ps-ico">${memo ? "📄" : SHOW_ICO[b.dataset.layer] || ""}</span><span class="ps-l"></span>${memo && !onList ? '<span class="ps-go">›</span>' : '<span class="ps-sw"></span>'}`;
+      row.querySelector(".ps-l").textContent = label;
+      const paint = () => row.classList.toggle("on", memo ? !!memoOnly : b.classList.contains("on"));
+      paint();
+      row.onclick = () => {
+        if (memo && !onList) { closeAll(); b.click(); return; }
+        b.click(); paint();
+      };
+      body.appendChild(row);
+    });
+    ui.dim.classList.remove("hidden"); ui.show.classList.remove("hidden");
   }
 
   /* ---- the one-line top bar ---- */
@@ -1881,7 +1918,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     addForms.forEach((f) => { f.classList.remove("ph-off"); unpark(f); });
     addForms = [];
     if (document.activeElement && ui.add.contains(document.activeElement)) document.activeElement.blur();
-    ui.dim.classList.add("hidden"); ui.more.classList.add("hidden"); ui.add.classList.add("hidden");
+    ui.dim.classList.add("hidden"); ui.more.classList.add("hidden"); ui.add.classList.add("hidden"); ui.show.classList.add("hidden");
     document.querySelectorAll(".ph-pop").forEach((m) => m.remove());
   }
   // the ledger form is drawn again when 지출 ⇄ 수입 flips: put the new one in the open sheet
