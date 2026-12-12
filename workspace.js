@@ -1076,15 +1076,18 @@
       [["light", "☀ 라이트"], ["dark", "🌙 다크"]].forEach(([k, l]) => theme.appendChild(Object.assign(btn(l, k === curT ? "active" : "", () => { applyTheme(k); renderSettings(); }), {})));
       out.push(setGroup("accent", "", [
         setRow("강조 색", "버튼, 선택한 날짜, 진행률 등에 쓰이는 색이에요.", null, "stack"),
-        setRow("화면 모드", "상단의 ◐ 버튼으로도 바꿀 수 있어요.", theme),
+        setRow("화면 모드", matchMedia("(max-width: 760px)").matches ? "" : "상단의 ◐ 버튼으로도 바꿀 수 있어요.", theme),
       ]));
       const mv = document.createElement("span");
       mv.className = "segmented";
-      [["on", "항상 켜기"], ["system", "Windows 설정 따르기"], ["off", "끄기"]].forEach(([k, l]) =>
+      const phoneSet = matchMedia("(max-width: 760px)").matches;
+      [["on", "항상 켜기"], ["system", phoneSet ? "기기 설정 따르기" : "Windows 설정 따르기"], ["off", "끄기"]].forEach(([k, l]) =>
         mv.appendChild(btn(l, k === motionMode() ? "active" : "", () => { store("motion", k); applyMotion(); renderSettings(); })));
       const vtOk = !!document.startViewTransition;
       out.push(setGroup("motion", "", [
-        setRow("움직임 효과", vtOk
+        setRow("움직임 효과", phoneSet
+          ? "화면이 바뀔 때 부드럽게 움직이는 효과예요. ‘기기 설정 따르기’는 휴대폰에서 애니메이션을 줄여 두었으면 함께 꺼요."
+          : vtOk
           ? "프로젝트 카드 ↔ 탭이 부드럽게 바뀌는 효과예요. ‘Windows 설정 따르기’는 Windows의 애니메이션 효과가 꺼져 있으면 함께 꺼요."
           : "⚠ 이 PC의 화면 엔진(Microsoft Edge WebView2)이 오래돼서 카드 전환 효과를 쓸 수 없어요. Windows 업데이트나 Microsoft Edge 업데이트 후 다시 열어 주세요.", mv),
       ]));
