@@ -4083,6 +4083,13 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #settingsOverlay .set-body .cat-del { width: 72px; min-width: 72px; justify-self: stretch; height: 34px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 0 !important; display: inline-grid; place-items: center; border-radius: 10px; flex: none; }
   #settingsOverlay .set-body .cat-del::before { content: "✕"; font-size: 15px; color: var(--text-3); }
   #settingsOverlay .set-body .cat-del:active { background: var(--panel-2) !important; }
+  /* ✕ → a red 삭제 of the same width in the same spot (tap anywhere else to cancel), so the field doesn't shrink */
+  #settingsOverlay .set2 .cat-list li:has(.del-confirm) { grid-template-columns: 34px minmax(0, 1fr) 84px 72px !important; }
+  #settingsOverlay .set2 .cat-list.has-extra li:has(.del-confirm) .cat-extra { display: revert !important; }
+  #settingsOverlay .set2 .cat-list:not(.has-extra) li:has(.del-confirm) .cat-name { grid-column: 2 / 4 !important; }
+  #settingsOverlay .set2 .cat-list .del-confirm { grid-column: 4; width: 72px; justify-self: stretch; }
+  #settingsOverlay .set2 .cat-list .del-confirm .dc-no { display: none; }
+  #settingsOverlay .set2 .cat-list .del-confirm .dc-yes { width: 100%; height: 34px; padding: 0; border-radius: 10px; font-size: 13px; }
   #settingsOverlay .set-body .btn-primary.small { border-radius: 10px; box-shadow: none; }
   #settingsOverlay .set-body .btn-danger.small { border: 0 !important; box-shadow: none !important; border-radius: 10px; height: 34px; padding: 0 14px; }
   #settingsOverlay .set-body .sr-folder { justify-content: flex-start; }
