@@ -1829,6 +1829,8 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     const t = curTab();
     if (t === "calendar") return { fn: () => $p("newEventBtn").click() };
     if (t === "journal") {
+      const rf = document.querySelector("#jRoutine form.rt-add");
+      if (shown($p("jRoutine")) && rf) return { forms: [["루틴", rf]], title: "새 루틴" };
       const f = document.querySelector("#jSpend .js-add");
       return shown($p("jLedger")) && f ? { forms: [["지출 · 수입", f]], title: "가계부" } : null;
     }
@@ -2067,6 +2069,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     ["#page-projects .pd-todo > .todo-add", "할 일 추가", 0],
     ["#page-projects .log-card > form.log-add", "기록 추가", 1],
     ["#jSpend .js-add", "지출 · 수입 추가", 0],
+    ["#jRoutine form.rt-add", "루틴 추가", 0],
   ];
   function drawAddRows() {
     ADD_ROWS.forEach(([sel, label, kind]) => document.querySelectorAll(sel).forEach((f) => {

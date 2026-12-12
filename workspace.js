@@ -4876,7 +4876,7 @@
     // left: add row + this week's grid
     const left = document.createElement("section");
     left.className = "card rt-main";
-    left.innerHTML = `<div class="rt-head"><span class="card-title">${week.includes(t0) ? "이번 주" : `${md(week[0])} 주`} 루틴</span><span class="muted">${md(week[0])} – ${md(week[6])} · 칸을 누르면 체크</span></div>`;
+    left.innerHTML = `<div class="rt-head"><span class="card-title">${week.includes(t0) ? "이번 주" : `${md(week[0])} 주`} 루틴</span><span class="muted">${md(week[0])} – ${md(week[6])}<span class="rt-hint"> · 칸을 누르면 체크</span></span></div>`;
     if (!rtAddSt) rtAddSt = { type: "daily", n: 3, days: [1, 3, 5], color: RT_COLORS[local.routines.length % RT_COLORS.length] };
     const st = rtAddSt;
     const form = document.createElement("form");
