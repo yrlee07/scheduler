@@ -4476,6 +4476,7 @@
         ${(e.song || "").trim() ? `<span class="jmv-song">🎵 ${esc(e.song.trim())}${(e.songFrom || "").trim() ? ` — ${esc(e.songFrom.trim())}` : ""}</span>` : ""}
         <span class="jmv-line">${esc((e.line || "").trim().split(/\s*\n\s*/).join(" / "))}${(e.line || "").trim() && (e.from || "").trim() ? `<small class="jmv-from"> — ${esc(e.from.trim())}</small>` : ""}</span></button>`;
     }
+    for (let i = (first + days) % 7; i && i < 7; i++) cal += '<div class="jmv-d out"></div>'; // fill the last week (the phone draws a full grid)
     cal += "</div></div>";
     box.innerHTML = `${cal}<div class="jmv-side">
         <div class="jmv-tile card"><div class="dt-lbl">기분 분포 <span class="muted">대표 감정</span></div>
@@ -4494,9 +4495,7 @@
   function renderMoods() {
     const sel = moodsOf(local.journal[jDate]);
     const moods = $("jMoods");
-    // the buttons stay and only their state flips, so the dot ⇄ labelled pill change animates
-    const prev = moods._sel || null, sameDay = moods._day === jDate;
-    moods._sel = sel; moods._day = jDate;
+    // the buttons stay and only their state flips
     let dots = [...moods.querySelectorAll(".mood-dot")];
     if (dots.length !== MOOD_COLORS.length) {
       moods.innerHTML = "";
@@ -4516,8 +4515,6 @@
     dots.forEach((b) => {
       const key = b.dataset.k, on = sel.includes(key);
       b.classList.toggle("sel", on);
-      b.classList.remove("pop");
-      if (on && sameDay && prev && !prev.includes(key)) { void b.offsetWidth; b.classList.add("pop"); }
       b.setAttribute("aria-pressed", String(on));
       b.onclick = () => setMoods(on ? sel.filter((k) => k !== key) : [...sel, key]);
     });
@@ -4530,7 +4527,7 @@
     sel.forEach((k, i) => {
       const [, color, , word] = moodDef(k);
       const t = document.createElement("button");
-      t.type = "button"; t.className = "mtag" + (i ? "" : " lead") + (sameDay && prev && !prev.includes(k) ? " pop" : "");
+      t.type = "button"; t.className = "mtag" + (i ? "" : " lead");
       t.style.setProperty("--mc", color);
       t.innerHTML = `${i ? "" : '<span class="star">★</span>'}<i class="md"></i>${word}<span class="x" title="빼기">✕</span>`;
       t.title = i ? "누르면 대표 감정으로" : "대표 감정 (미니 캘린더에 이 색이 보여요)";

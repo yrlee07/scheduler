@@ -1795,9 +1795,11 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       mid.append(navBtn("‹", () => $p("prevBtn").click()), ttl, navBtn("›", () => $p("nextBtn").click()));
       bar.appendChild(mid);
     } else if (t === "journal") {
-      mid.append(navBtn("‹", () => $p("jPrev").click()), Object.assign(document.createElement("b"), { className: "ph-title", textContent: $p("jTitle").textContent }), navBtn("›", () => $p("jNext").click()));
+      // like the calendar: tap the date = 오늘 (no separate 오늘 button, so nothing overlaps the title)
+      const ttl = Object.assign(document.createElement("b"), { className: "ph-title tap", textContent: $p("jTitle").textContent, title: "오늘로" });
+      ttl.onclick = () => $p("jToday") && $p("jToday").click();
+      mid.append(navBtn("‹", () => $p("jPrev").click()), ttl, navBtn("›", () => $p("jNext").click()));
       bar.appendChild(mid);
-      if (shown($p("jToday")) || $p("jToday")) bar.appendChild(pill("오늘", () => $p("jToday").click()));
       if ($p("jMonthBtn") && document.querySelector("#jMode .active[data-m=diary]")) bar.appendChild(pill("📅", () => $p("jMonthBtn").click()));
     } else if (t === "projects") {
       const name = document.querySelector("#projMain .pd-name");

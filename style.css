@@ -1348,9 +1348,11 @@ html.calm::view-transition-group(*), html.calm::view-transition-old(*), html.cal
 .mood-dot.sel { background: color-mix(in srgb, var(--mc) 18%, transparent); padding: 0 12px 0 3px; gap: 7px; box-shadow: none; }
 .mood-dot.sel .md { width: 18px; height: 18px; margin-left: 2px; }
 .mood-dot.sel .mw { max-width: 90px; opacity: 1; }
-@keyframes moodPop { 0% { transform: scale(.8); } 60% { transform: scale(1.08); } 100% { transform: none; } }
-.mood-dot.pop, .mtag.pop { animation: moodPop .34s cubic-bezier(.34,1.4,.55,1); }
-html.calm .mood-dot.pop, html.calm .mtag.pop { animation: none; }
+/* picking one: no grow animation, just a press; no tap highlight / focus ring */
+.mood-dot, .mood-dot .mw { transition: transform .1s ease !important; }
+.mood-dot, .mood-clear, .mtag { -webkit-tap-highlight-color: transparent; outline: none; }
+.mood-dot:focus, .mood-dot:focus-visible, .mood-clear:focus, .mtag:focus { outline: none; box-shadow: none; }
+.mood-dot:active { transform: scale(.92); }
 .mood-clear { height: 28px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text-3); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .mood-clear:disabled { opacity: .4; cursor: default; }
 .mood-clear:not(:disabled):hover { color: var(--text); }
@@ -4071,6 +4073,15 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #jInput .j-sleep > .j-sl-dash { display: none !important; }
   #jInput .j-sleep > .j-sleep-len { order: 5; grid-column: 1 / -1; }
   #jInput .j-sleep .j-t { width: 100% !important; height: 40px !important; text-align: center; }
+  /* 한 달 모아보기: one grid with thin lines between days (like 가계부), only date · emotion dots · sentence */
+  .j-monthview .jmv-grid { gap: 1px !important; background: var(--line-soft); border: 1px solid var(--line-soft); border-radius: 10px; overflow: hidden; }
+  .j-monthview .jmv-dow { background: var(--panel); padding: 6px 0 !important; }
+  .j-monthview .jmv-d { border: 0 !important; border-radius: 0 !important; background: color-mix(in srgb, var(--mc, transparent) 10%, var(--panel)) !important; min-height: 58px; padding: 5px 4px !important; }
+  .j-monthview .jmv-d.out { background: var(--panel) !important; }
+  .j-monthview .jmv-d.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .j-monthview .jmv-n em { display: none; }
+  .j-monthview .jmv-d.today .jmv-n { color: var(--accent); }
+  .j-monthview .jmv-d .jmv-st, .j-monthview .jmv-d .jmv-song { display: none !important; }
   /* the to-do box inside a 다이어리 chip shares the class name of the timetable card: keep it a small checkbox */
   .jt-chip .jt-box { width: 11px !important; height: 11px !important; padding: 0 !important; flex: none !important; border-radius: 3px !important; }
   #calMemo:empty { display: none !important; }
