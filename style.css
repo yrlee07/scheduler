@@ -4074,7 +4074,21 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #jInput .j-sleep > .j-sleep-len { order: 5; grid-column: 1 / -1; }
   #jInput .j-sleep .j-t { width: 100% !important; height: 40px !important; text-align: center; }
   /* settings: choice rows fill the width, the picked one in the main colour (no sliding thumb that can land off its button) */
-  #settingsOverlay .set-body .segmented { display: flex !important; width: 100%; box-sizing: border-box; height: 40px; padding: 3px; gap: 2px; border-radius: 12px; }
+  #settingsOverlay .set-body .segmented { display: flex !important; width: 100%; box-sizing: border-box; height: 40px; padding: 3px; gap: 2px; border-radius: 12px; border: 0 !important; box-shadow: none !important; background: var(--panel-2) !important; }
+  /* settings lists (카테고리 · 결제 수단 · 분류 · 소속 …): fields without borders on a light fill, ✕ instead of a 삭제 box */
+  #settingsOverlay .set-body .input { border: 1.5px solid transparent !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 10px !important; }
+  #settingsOverlay .set-body .input:focus { border-color: var(--accent) !important; background: var(--panel) !important; }
+  #settingsOverlay .set-body .input::placeholder { font-size: 13px; color: color-mix(in srgb, var(--text-3) 60%, transparent); }
+  #settingsOverlay .set-body .dd { border-color: transparent !important; background: var(--panel-2) !important; box-shadow: none !important; }
+  #settingsOverlay .set-body .cat-del { width: 72px; min-width: 72px; justify-self: stretch; height: 34px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 0 !important; display: inline-grid; place-items: center; border-radius: 10px; flex: none; }
+  #settingsOverlay .set-body .cat-del::before { content: "✕"; font-size: 15px; color: var(--text-3); }
+  #settingsOverlay .set-body .cat-del:active { background: var(--panel-2) !important; }
+  #settingsOverlay .set-body .btn-primary.small { border-radius: 10px; box-shadow: none; }
+  #settingsOverlay .set-body .btn-danger.small { border: 0 !important; box-shadow: none !important; border-radius: 10px; height: 34px; padding: 0 14px; }
+  #settingsOverlay .set-body .sr-folder { justify-content: flex-start; }
+  #settingsOverlay .set-body .sr-path { text-align: left; }
+  #settingsOverlay .set-body .btn-ghost.small:not(.cat-del) { border: 0 !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 10px; height: 34px; padding: 0 14px; }
+  #settingsOverlay .set-body .cat-color { width: 26px !important; height: 26px !important; min-width: 26px; border-radius: 50% !important; border: 0 !important; margin: 0 4px; flex: none; }
   #settingsOverlay .set-body .sr-ctl:has(> .segmented) { width: 100%; align-self: stretch; }
   #settingsOverlay .set-body .segmented > .slide-thumb { display: none !important; }
   #settingsOverlay .set-body .segmented > button { flex: 1 1 0; min-width: 0; height: 100%; padding: 0 4px; border-radius: 9px; font-size: 13.5px; }

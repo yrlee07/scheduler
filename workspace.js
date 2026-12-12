@@ -1181,7 +1181,7 @@
       const out1 = btn("로그아웃", "btn-danger small", () => armDelete(out1, () => { closeSettings(); window.doLogout && window.doLogout(); }, "로그아웃"));
       out.push(setGroup("calendar", "", [
         setRow("구글 계정", "이 계정의 캘린더를 보고 고쳐요.", acc),
-        setRow("일정 다시 받기", "이 컴퓨터에 저장해 둔 일정(1년 전 – 2년 후)을 지우고 구글에서 새로 받아요.", re),
+        setRow("일정 다시 받기", (matchMedia("(max-width: 760px)").matches ? "이 기기" : "이 컴퓨터") + "에 저장해 둔 일정(1년 전 – 2년 후)을 지우고 구글에서 새로 받아요.", re),
         setRow("로그아웃", "프로젝트 · 할 일 · 기록 · 지출은 데이터 폴더에 그대로 남아요.", out1),
       ]));
       // which Google calendars show (was the 「캘린더 n/n ▾」 menu in the calendar toolbar)
@@ -1207,10 +1207,13 @@
           setTimeout(() => location.reload(), 900);
         } catch (e) { toast(e.message, true); }
       });
-      box.append(path, folder, move);
+      const phoneInfo = matchMedia("(max-width: 760px)").matches;
+      if (phoneInfo) box.append(path); else box.append(path, folder, move);
       const ver = document.createElement("span"); ver.className = "sr-value"; ver.textContent = "Scheduler · 2026.12";
       out.push(setGroup("info", "", [
-        setRow("데이터 위치", "프로젝트·할 일·기록·지출·자산이 이 폴더에 저장돼요. OneDrive 폴더면 같은 계정의 PC들이 같은 데이터를 써요. 구글에는 올라가지 않아요.", box),
+        setRow("데이터 위치", phoneInfo
+          ? "PC와 같은 OneDrive 폴더를 써요. 구글에는 올라가지 않아요."
+          : "프로젝트·할 일·기록·지출·자산이 이 폴더에 저장돼요. OneDrive 폴더면 같은 계정의 PC들이 같은 데이터를 써요. 구글에는 올라가지 않아요.", box),
         setRow("앱 버전", "", ver),
       ]));
     }
