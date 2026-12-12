@@ -1348,6 +1348,9 @@ html.calm::view-transition-group(*), html.calm::view-transition-old(*), html.cal
 .mood-dot.sel { background: color-mix(in srgb, var(--mc) 18%, transparent); padding: 0 12px 0 3px; gap: 7px; box-shadow: none; }
 .mood-dot.sel .md { width: 18px; height: 18px; margin-left: 2px; }
 .mood-dot.sel .mw { max-width: 90px; opacity: 1; }
+@keyframes moodPop { 0% { transform: scale(.8); } 60% { transform: scale(1.08); } 100% { transform: none; } }
+.mood-dot.pop, .mtag.pop { animation: moodPop .34s cubic-bezier(.34,1.4,.55,1); }
+html.calm .mood-dot.pop, html.calm .mtag.pop { animation: none; }
 .mood-clear { height: 28px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text-3); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .mood-clear:disabled { opacity: .4; cursor: default; }
 .mood-clear:not(:disabled):hover { color: var(--text); }
@@ -4031,6 +4034,45 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .ph-add-body form.rt-add .rt-in { width: 100%; height: 50px; font-size: 15px; box-sizing: border-box; }
   .ph-add-body form.rt-add .rt-target { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .ph-add-body form.rt-add .btn-primary { height: 46px; justify-content: center; font-size: 15px; border-radius: 12px; }
+  /* 루틴 달성률: the bar's colour says it (red < 30 ≤ yellow < 70 ≤ blue), no 기준선 tick or line */
+  #jRoutine .rt-rate .rt-prog b, #jRoutine .rt-rate .dt-sub { display: none !important; }
+  #jRoutine .rt-prog i { transition: width .3s ease; }
+  #jRoutine .rt-prog.lv-lo i { background: #e5484d; }
+  #jRoutine .rt-prog.lv-mid i { background: #f5b94a; }
+  #jRoutine .rt-prog.lv-hi i { background: var(--accent); }
+  /* 일기: 수면 · 컨디션 › 오늘의 노래 › 오늘의 구절 › 자유 메모 */
+  #jInput { display: flex !important; flex-direction: column; }
+  #jInput > .j-pair { display: contents !important; }
+  #jInput .jsec[data-sec="sleep"] { order: 1; }
+  #jInput .jsec[data-sec="song"] { order: 2; }
+  #jInput .jsec[data-sec="line"] { order: 3; }
+  #jInput .jsec[data-sec="free"] { order: 4; }
+  /* one card, sections split by thin lines; small grey titles with an icon; fields without borders (light fill, blue on focus) */
+  #jInput .jsec { padding: 14px 0 !important; margin: 0 !important; border: 0 !important; border-top: 1px solid var(--line-soft) !important; background: none !important; gap: 8px !important; }
+  #jInput .jsec[data-sec="sleep"] { border-top: 0 !important; padding-top: 2px !important; }
+  #jInput .jsec-t { font-size: 12.5px !important; color: var(--text-3) !important; font-weight: 700 !important; margin: 0 0 2px !important; }
+  #jInput .jsec[data-sec="sleep"] .jsec-t::before { content: "😴 "; }
+  #jInput .jsec[data-sec="song"] .jsec-t::before { content: "🎵 "; }
+  #jInput .jsec[data-sec="line"] .jsec-t::before { content: "💬 "; }
+  #jInput .jsec[data-sec="free"] .jsec-t::before { content: "✏️ "; }
+  #jInput .jsec[data-sec="song"] > label.jsub, #jInput .jsec[data-sec="line"] > label.jsub { display: none !important; }
+  #jInput .jsec[data-sec="song"] { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
+  #jInput .jsec[data-sec="song"] .jsec-t { grid-column: 1 / -1; }
+  #jInput .jsec[data-sec="line"] { display: grid !important; grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  #jInput .input { border: 1.5px solid transparent !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 10px !important; min-height: 40px; width: 100% !important; box-sizing: border-box; }
+  #jInput .input:focus { border-color: var(--accent) !important; background: var(--panel) !important; }
+  #jInput .input::placeholder { font-size: 13px; color: color-mix(in srgb, var(--text-3) 60%, transparent); }
+  /* 수면: ☀️ 일어난 시각 | 🌙 잔 시각, each half the row */
+  #jInput .j-sleep { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px !important; }
+  #jInput .j-sleep > .j-sl-ico:nth-child(4) { order: 1; }
+  #jInput .j-sleep > #jWake { order: 2; }
+  #jInput .j-sleep > .j-sl-ico:nth-child(1) { order: 3; margin-left: 4px; }
+  #jInput .j-sleep > #jBed { order: 4; }
+  #jInput .j-sleep > .j-sl-dash { display: none !important; }
+  #jInput .j-sleep > .j-sleep-len { order: 5; grid-column: 1 / -1; }
+  #jInput .j-sleep .j-t { width: 100% !important; height: 40px !important; text-align: center; }
+  /* the to-do box inside a 다이어리 chip shares the class name of the timetable card: keep it a small checkbox */
+  .jt-chip .jt-box { width: 11px !important; height: 11px !important; padding: 0 !important; flex: none !important; border-radius: 3px !important; }
   #calMemo:empty { display: none !important; }
   #calMemo:not(:empty) { margin-top: 12px; }
 }

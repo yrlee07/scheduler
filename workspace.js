@@ -4494,31 +4494,43 @@
   function renderMoods() {
     const sel = moodsOf(local.journal[jDate]);
     const moods = $("jMoods");
-    moods.innerHTML = "";
-    MOOD_COLORS.forEach(([key, color, , word]) => {
-      const on = sel.includes(key);
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "mood-dot" + (on ? " sel" : "");
-      b.style.setProperty("--mc", color);
-      b.innerHTML = `<i class="md"></i><span class="mw">${word}</span>`;
-      b.setAttribute("aria-label", word);
+    // the buttons stay and only their state flips, so the dot ⇄ labelled pill change animates
+    const prev = moods._sel || null, sameDay = moods._day === jDate;
+    moods._sel = sel; moods._day = jDate;
+    let dots = [...moods.querySelectorAll(".mood-dot")];
+    if (dots.length !== MOOD_COLORS.length) {
+      moods.innerHTML = "";
+      dots = MOOD_COLORS.map(([key, color, , word]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "mood-dot"; b.dataset.k = key;
+        b.style.setProperty("--mc", color);
+        b.innerHTML = `<i class="md"></i><span class="mw">${word}</span>`;
+        b.setAttribute("aria-label", word);
+        moods.appendChild(b);
+        return b;
+      });
+      const c = document.createElement("button");
+      c.type = "button"; c.className = "mood-clear"; c.textContent = "⊘"; c.title = "감정 모두 해제";
+      moods.appendChild(c);
+    }
+    dots.forEach((b) => {
+      const key = b.dataset.k, on = sel.includes(key);
+      b.classList.toggle("sel", on);
+      b.classList.remove("pop");
+      if (on && sameDay && prev && !prev.includes(key)) { void b.offsetWidth; b.classList.add("pop"); }
       b.setAttribute("aria-pressed", String(on));
       b.onclick = () => setMoods(on ? sel.filter((k) => k !== key) : [...sel, key]);
-      moods.appendChild(b);
     });
-    const clr = document.createElement("button");
-    clr.type = "button"; clr.className = "mood-clear"; clr.textContent = "⊘"; clr.title = "감정 모두 해제";
+    const clr = moods.querySelector(".mood-clear");
     clr.disabled = !sel.length;
     clr.onclick = () => setMoods([]);
-    moods.appendChild(clr);
     // the same emotions as tags at the top of the diary page
     const tags = $("jTags");
     tags.innerHTML = "";
     sel.forEach((k, i) => {
       const [, color, , word] = moodDef(k);
       const t = document.createElement("button");
-      t.type = "button"; t.className = "mtag" + (i ? "" : " lead");
+      t.type = "button"; t.className = "mtag" + (i ? "" : " lead") + (sameDay && prev && !prev.includes(k) ? " pop" : "");
       t.style.setProperty("--mc", color);
       t.innerHTML = `${i ? "" : '<span class="star">★</span>'}<i class="md"></i>${word}<span class="x" title="빼기">✕</span>`;
       t.title = i ? "누르면 대표 감정으로" : "대표 감정 (미니 캘린더에 이 색이 보여요)";
@@ -4951,7 +4963,7 @@
     const pc = wr.pct;
     right.innerHTML = `<section class="card rt-rate"><div class="dt-lbl">${week.includes(t0) ? "이번 주" : "이 주"} 달성률</div>
         <div class="rt-big${pc != null && pc >= cfg.base ? " ok" : ""}">${pc != null ? pc : "–"}<small>%</small></div>
-        <div class="rt-prog"><i style="width:${pc || 0}%"></i><b style="left:${cfg.base}%" title="기준선 ${cfg.base}%"></b></div>
+        <div class="rt-prog ${pc == null ? "" : pc < 30 ? "lv-lo" : pc < 70 ? "lv-mid" : "lv-hi"}"><i style="width:${pc || 0}%"></i><b style="left:${cfg.base}%" title="기준선 ${cfg.base}%"></b></div>
         <div class="dt-sub">${wr.goal ? `${wr.done} / ${wr.goal}회 완료 · 기준선 ${cfg.base}%` : "루틴을 추가하면 여기에 보여요"}</div>
         <ul class="rt-per">${act.map((r) => { const g = rtGoal(r), d = rtWeekDone(r, week); return `<li style="--c:${r.color}"><span class="nm">${esc(r.name)}</span><span class="bar"><i style="width:${g ? (d / g) * 100 : 0}%"></i></span><b>${d}/${g}</b></li>`; }).join("")}</ul></section>
       <section class="card rt-trend"><div class="dt-lbl">최근 8주 <span class="muted">주별 달성률</span></div>${rtChart([...Array(8)].map((_, i) => rtWeek(ymd(addDays(parseDay(week[0]), -7 * (7 - i))))), cfg.base)}</section>`;
