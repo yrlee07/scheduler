@@ -1961,20 +1961,52 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
   function setupCalSwipe() {
     const root = $p("calendar");
     if (!root) return;
+    // the page follows the finger; let go past 30% of the width (or flick) = next / previous, else it springs back
     let s = null;
+    const busy = () => document.querySelector(".fc-event-dragging, .fc-event-resizing, .fc-event-mirror");
+    const harness = () => root.querySelector(".fc-view-harness");
+    const calm = () => document.documentElement.classList.contains("calm");
     root.addEventListener("touchstart", (e) => {
-      s = on && e.touches.length === 1 && !document.querySelector(".fc-event-dragging, .fc-event-resizing") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+      s = on && e.touches.length === 1 && !busy() ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), drag: false, dx: 0 } : null;
     }, { passive: true });
-    root.addEventListener("touchend", (e) => {
-      if (!s || !calendar) return;
-      const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, fast = Date.now() - s.t < 600;
+    root.addEventListener("touchmove", (e) => {
+      if (!s) return;
+      const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+      if (!s.drag) {
+        if (busy()) { s = null; return; }
+        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) s.drag = true;
+        else if (Math.abs(dy) > 12) { s = null; return; }
+        else return;
+      }
+      e.preventDefault();
+      s.dx = dx;
+      const h = harness();
+      if (h) { h.style.transition = "none"; h.style.transform = `translateX(${dx}px)`; h.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / root.clientWidth)); }
+    }, { passive: false });
+    const end = () => {
+      if (!s || !calendar) { s = null; return; }
+      const { drag, dx, t } = s;
       s = null;
-      if (!fast || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || document.querySelector(".fc-event-dragging, .fc-event-mirror")) return;
+      const h = harness();
+      if (!drag || !h) return;
+      const w = root.clientWidth, go = Math.abs(dx) > w * 0.3 || (Date.now() - t < 300 && Math.abs(dx) > 50);
+      const ease = "transform .18s cubic-bezier(.2,.8,.2,1), opacity .18s";
+      if (!go) { h.style.transition = calm() ? "none" : ease; h.style.transform = ""; h.style.opacity = ""; return; }
       const next = dx < 0;
-      next ? calendar.next() : calendar.prev();
-      const h = root.querySelector(".fc-view-harness");
-      if (h && !document.documentElement.classList.contains("calm")) h.animate([{ transform: `translateX(${next ? 40 : -40}px)`, opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" });
-    }, { passive: true });
+      const swap = () => {
+        next ? calendar.next() : calendar.prev();
+        const nh = harness();
+        if (!nh) return;
+        nh.style.transition = "none"; nh.style.transform = `translateX(${next ? w * 0.4 : -w * 0.4}px)`; nh.style.opacity = "0.4";
+        void nh.offsetWidth;
+        nh.style.transition = calm() ? "none" : ease; nh.style.transform = ""; nh.style.opacity = "";
+      };
+      if (calm()) { h.style.transform = ""; h.style.opacity = ""; swap(); return; }
+      h.style.transition = ease; h.style.transform = `translateX(${next ? -w : w}px)`; h.style.opacity = "0";
+      setTimeout(swap, 170);
+    };
+    root.addEventListener("touchend", end, { passive: true });
+    root.addEventListener("touchcancel", end, { passive: true });
   }
 
   /* ---- swipe a to-do / record row: → 완료, ← [기록으로 · 메모 · 삭제]; long press = the same menu ---- */

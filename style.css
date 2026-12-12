@@ -4073,6 +4073,12 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #jInput .j-sleep > .j-sl-dash { display: none !important; }
   #jInput .j-sleep > .j-sleep-len { order: 5; grid-column: 1 / -1; }
   #jInput .j-sleep .j-t { width: 100% !important; height: 40px !important; text-align: center; }
+  /* settings: choice rows fill the width, the picked one in the main colour (no sliding thumb that can land off its button) */
+  #settingsOverlay .set-body .segmented { display: flex !important; width: 100%; box-sizing: border-box; height: 40px; padding: 3px; gap: 2px; border-radius: 12px; }
+  #settingsOverlay .set-body .sr-ctl:has(> .segmented) { width: 100%; align-self: stretch; }
+  #settingsOverlay .set-body .segmented > .slide-thumb { display: none !important; }
+  #settingsOverlay .set-body .segmented > button { flex: 1 1 0; min-width: 0; height: 100%; padding: 0 4px; border-radius: 9px; font-size: 13.5px; }
+  #settingsOverlay .set-body .segmented > button.active { background: var(--accent) !important; color: #fff !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 30%, transparent); }
   /* 한 달 모아보기: one grid with thin lines between days (like 가계부), only date · emotion dots · sentence */
   .j-monthview .jmv-grid { gap: 1px !important; background: var(--line-soft); border: 1px solid var(--line-soft); border-radius: 10px; overflow: hidden; }
   .j-monthview .jmv-dow { background: var(--panel); padding: 6px 0 !important; }

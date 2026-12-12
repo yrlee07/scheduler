@@ -1221,7 +1221,10 @@
     </div>`;
     ov.querySelector(".set-close").onclick = closeSettings;
     const nav = ov.querySelector(".set-cats");
-    SET_CATS.forEach((c) => {
+    // phone: the diary layout is fixed there, so 일기 has nothing to set
+    const onPhone = matchMedia("(max-width: 760px)").matches;
+    if (onPhone && setCat === "diary") setCat = "routine";
+    SET_CATS.filter((c) => !(onPhone && c.id === "diary")).forEach((c) => {
       const b = document.createElement("button");
       b.type = "button"; b.dataset.cat = c.id;
       b.innerHTML = `<span class="sc-ico">${c.ico}</span><span>${c.name}</span>`;
