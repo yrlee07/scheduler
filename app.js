@@ -1102,7 +1102,7 @@ function upOne() {
   const open = (id) => $(id) && !$(id).classList.contains("hidden");
   const sc = document.querySelector(".scope-overlay:not(.exit-overlay)");
   if (sc) { const no = sc.querySelector(".scope-no"); if (no) no.click(); else sc.remove(); return true; }
-  if (document.body.classList.contains("ph-dial-on")) { document.body.classList.remove("ph-dial-on"); return true; }
+  if (document.body.classList.contains("ph-dial-on") || document.body.classList.contains("ph-show-on")) { document.body.classList.remove("ph-dial-on", "ph-show-on"); return true; }
   if (popup) { closePopup(); return true; }
   if (document.querySelector(".dd-menu")) { document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); document.body.click(); if (!document.querySelector(".dd-menu")) return true; document.querySelectorAll(".dd-menu").forEach((m) => m.remove()); return true; }
   if (open("modalOverlay")) { closeEditor(); return true; }
@@ -1647,10 +1647,9 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     // ＋ opens a menu of what to add (the button morphs into ×)
     const dialDim = document.createElement("div"); dialDim.className = "ph-dial-dim";
     const dial = document.createElement("div"); dial.className = "ph-dial";
-    // 표시 ▾ (calendar): which layers show, as switches
+    // 표시 ▾ (calendar): which layers show, as switch pills that drop down from the button
     const show = document.createElement("div");
-    show.className = "ph-sheet ph-show hidden";
-    show.innerHTML = '<div class="ph-handle"></div><div class="ph-show-t">달력에 표시</div><div class="ph-show-body"></div>';
+    show.className = "ph-showdd";
     document.body.append(dim, more, add, show, dialDim, dial, fab);
     const sections = {};
     [["calendar", "캘린더"], ["projects", "할 일 · 프로젝트"], ["journal", "다이어리"], ["all", "화면"]].forEach(([k, l]) => {
@@ -1670,7 +1669,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     dim.onclick = () => closeAll();
     add.querySelector(".ph-close").onclick = () => closeAll();
     fab.onclick = () => (document.body.classList.contains("ph-dial-on") ? dialClose() : dialOpen());
-    dialDim.onclick = () => dialClose();
+    dialDim.onclick = () => { dialClose(); document.body.classList.remove("ph-show-on"); };
     // a form sent from the sheet closes it (the list below is drawn again)
     add.addEventListener("submit", () => setTimeout(() => { if (!add.classList.contains("hidden")) closeAll(); }, 60));
     ui = { top, bar, moreBtn, dim, more, add, show, fab, sections, dial };
@@ -1701,7 +1700,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     if (vs && !$p("phShow")) {
       const c = document.createElement("button");
       c.type = "button"; c.id = "phShow"; c.className = "ph-show-btn"; c.textContent = "표시 ▾";
-      c.onclick = openShow;
+      c.onclick = () => (document.body.classList.contains("ph-show-on") ? closeAll() : openShow());
       vs.after(c);
     }
     refresh();
@@ -1723,17 +1722,29 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     ui.fab.classList.add("hidden");
   }
 
-  /* ---- 표시 ▾: 일정 · 할 일 · 기록 · 메모 on/off in a bottom sheet ---- */
+  /* ---- 표시 ▾: 일정 · 할 일 · 기록 · 메모 on/off as pills dropping down from the button ---- */
   const SHOW_ICO = { ev: "📅", todo: "✅", log: "📝" };
   function openShow() {
     closeAll();
-    const body = ui.show.querySelector(".ph-show-body");
+    const body = ui.show;
     body.innerHTML = "";
+    const btn = $p("phShow");
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      body.style.top = r.bottom + 10 + "px"; body.style.right = Math.max(8, innerWidth - r.right) + "px";
+      // the button itself stays sharp above the blur (a copy in its place; tap = close)
+      const x = document.createElement("button");
+      x.type = "button"; x.className = "ph-show-btn ph-show-x"; x.textContent = "표시 ▴";
+      Object.assign(x.style, { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px" });
+      x.onclick = () => closeAll();
+      body.appendChild(x);
+    }
     const onList = calendar && calendar.view.type === "phoneList";
     document.querySelectorAll("#calLayers button").forEach((b) => {
       const memo = b.id === "calMemoBtn";
       const row = document.createElement("button");
       row.type = "button"; row.className = "ph-show-row";
+      row.style.setProperty("--i", String(body.querySelectorAll(".ph-show-row").length));
       const label = memo ? (onList ? "메모 있는 것만" : "메모 모아보기") : b.textContent.trim();
       row.innerHTML = `<span class="ps-ico">${memo ? "📄" : SHOW_ICO[b.dataset.layer] || ""}</span><span class="ps-l"></span>${memo && !onList ? '<span class="ps-go">›</span>' : '<span class="ps-sw"></span>'}`;
       row.querySelector(".ps-l").textContent = label;
@@ -1745,7 +1756,8 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       };
       body.appendChild(row);
     });
-    ui.dim.classList.remove("hidden"); ui.show.classList.remove("hidden");
+    void body.offsetWidth;
+    document.body.classList.add("ph-show-on");
   }
 
   /* ---- the one-line top bar ---- */
@@ -1928,7 +1940,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     addForms.forEach((f) => { f.classList.remove("ph-off"); unpark(f); });
     addForms = [];
     if (document.activeElement && ui.add.contains(document.activeElement)) document.activeElement.blur();
-    ui.dim.classList.add("hidden"); ui.more.classList.add("hidden"); ui.add.classList.add("hidden"); ui.show.classList.add("hidden");
+    ui.dim.classList.add("hidden"); ui.more.classList.add("hidden"); ui.add.classList.add("hidden"); document.body.classList.remove("ph-show-on");
     document.querySelectorAll(".ph-pop").forEach((m) => m.remove());
   }
   // the ledger form is drawn again when 지출 ⇄ 수입 flips: put the new one in the open sheet
@@ -1941,23 +1953,24 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
   window.phoneSheetOpen = () => !!(ui && (!ui.add.classList.contains("hidden") || !ui.more.classList.contains("hidden")));
   window.phoneCloseSheets = closeAll;
 
-  /* ---- 오늘 요약 card above the list (home) ---- */
-  function drawToday() {
-    const wrap = document.querySelector("#page-calendar .calendar-wrap");
-    let card = $p("phToday");
-    const want = on && calendar && !["threeWeek", "dayGridMonth"].includes(calendar.view.type); // 목록 · 3일 · 일 (not 3주: its cells would get cut)
-    if (!want) { if (card) card.remove(); return; }
-    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-    const t1 = addDays(t0, 1);
-    const evs = calendar.getEvents().filter((e) => !e.extendedProps.kind && e.start < t1 && (e.end || addDays(e.start, e.allDay ? 1 : 0)) > t0).length;
-    const items = window.Workspace && Workspace.calendarItems ? Workspace.calendarItems(t0, t1) : [];
-    const todos = items.filter((x) => x.extendedProps.kind === "todo"), done = todos.filter((x) => x.classNames.includes("done")).length;
-    const logs = items.filter((x) => x.extendedProps.kind === "log").length;
-    if (!card) { card = document.createElement("section"); card.id = "phToday"; card.className = "ph-today"; wrap.insertBefore(card, wrap.firstChild); }
-    const pct = todos.length ? Math.round((done / todos.length) * 100) : 0;
-    card.innerHTML = `<div class="pt-h"><b>오늘</b><span>${t0.getMonth() + 1}월 ${t0.getDate()}일 ${"일월화수목금토"[t0.getDay()]}요일</span></div>
-      <div class="pt-n"><div><b>${evs}</b><small>일정</small></div><div><b>${done}<i> / ${todos.length}</i></b><small>할 일</small></div><div><b>${logs}</b><small>기록</small></div></div>
-      <div class="pt-bar"><i style="width:${pct}%"></i></div>`;
+  /* ---- swipe the calendar left / right = ‹ › (the new range slides in from that side) ---- */
+  function setupCalSwipe() {
+    const root = $p("calendar");
+    if (!root) return;
+    let s = null;
+    root.addEventListener("touchstart", (e) => {
+      s = on && e.touches.length === 1 && !document.querySelector(".fc-event-dragging, .fc-event-resizing") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+    }, { passive: true });
+    root.addEventListener("touchend", (e) => {
+      if (!s || !calendar) return;
+      const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, fast = Date.now() - s.t < 600;
+      s = null;
+      if (!fast || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || document.querySelector(".fc-event-dragging, .fc-event-mirror")) return;
+      const next = dx < 0;
+      next ? calendar.next() : calendar.prev();
+      const h = root.querySelector(".fc-view-harness");
+      if (h && !document.documentElement.classList.contains("calm")) h.animate([{ transform: `translateX(${next ? 40 : -40}px)`, opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }, { passive: true });
   }
 
   /* ---- swipe a to-do / record row: → 완료, ← [기록으로 · 메모 · 삭제]; long press = the same menu ---- */
@@ -2045,7 +2058,6 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     raf = requestAnimationFrame(() => {
       drawBar();
       ui.fab.classList.toggle("hidden", !dialFor().length || window.phoneSheetOpen() || !!document.querySelector("#modalOverlay:not(.hidden)"));
-      drawToday();
       drawAddRows();
     });
   }
@@ -2077,6 +2089,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     mq.addEventListener("change", apply);
     apply();
     setupSwipe();
+    setupCalSwipe();
     const mo = new MutationObserver(() => refresh());
     const watch = (el, opts) => el && mo.observe(el, opts);
     document.querySelectorAll(".page").forEach((p) => watch(p, { attributes: true, attributeFilter: ["class"] }));

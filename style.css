@@ -3432,16 +3432,6 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #modalOverlay .modal { width: 100%; max-width: none; max-height: 92dvh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); animation: phUp .2s cubic-bezier(.2,.8,.2,1); }
   .dd-menu { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 60dvh !important; border-radius: 20px 20px 0 0 !important; padding: 12px 10px calc(14px + env(safe-area-inset-bottom)) !important; box-shadow: 0 0 0 100vmax rgba(6,8,12,.55), 0 -10px 30px rgba(0,0,0,.4) !important; transform-origin: bottom !important; animation: phUp .18s ease !important; }
   .dd-menu > button, .dd-menu .dd-opt { min-height: 44px; font-size: 15px; }
-  /* home: 오늘 요약 */
-  #phToday { display: block; flex: none; margin: 0 0 12px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 14px; padding: 14px 16px; }
-  .ph-today .pt-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--text-2); font-weight: 800; }
-  .ph-today .pt-h span { font-size: 12px; color: var(--text-3); font-weight: 600; }
-  .ph-today .pt-n { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
-  .ph-today .pt-n b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .ph-today .pt-n b i { font-style: normal; font-size: 13px; color: var(--text-3); }
-  .ph-today .pt-n small { font-size: 11.5px; color: var(--text-3); font-weight: 700; }
-  .ph-today .pt-bar { height: 6px; border-radius: 9px; background: var(--panel-2); margin-top: 12px; overflow: hidden; }
-  .ph-today .pt-bar i { display: block; height: 100%; background: var(--accent); border-radius: 9px; }
   #page-calendar .calendar-wrap { display: flex; flex-direction: column; }
   #page-calendar .calendar-wrap > #calendar { flex: 1; min-height: 0; }
   /* rows: swipe instead of small icons */
@@ -3974,7 +3964,7 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #page-projects li.todo > .tchip-slot:not(:empty) { order: 5 !important; flex-basis: 100%; max-width: none; margin-left: 26px; }
 }
 .dc-ico { font-style: normal; }
-.ph-show-btn { display: none; }
+.ph-show-btn, .ph-showdd { display: none; }
 @media (max-width: 760px) {
   /* phone calendar: one row — [3주 3일 일 목록] … [표시 ▾]; the layers live in a sheet */
   body.ph #page-calendar > .toolbar { flex-wrap: nowrap !important; padding: 6px 16px 10px !important; background: none !important; border-bottom: 0 !important; box-shadow: none !important; }
@@ -3982,22 +3972,25 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #page-calendar > .toolbar #viewSwitch { flex: 0 0 auto !important; width: auto !important; display: flex !important; height: 34px !important; padding: 3px !important; }
   #page-calendar > .toolbar #viewSwitch button { height: 28px !important; padding: 0 12px !important; font-size: 13px !important; flex: none; }
   .ph-show-btn { display: inline-flex; order: 9; margin-left: auto; align-items: center; height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--text-2); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
-  .ph-show-t { font-size: 13px; font-weight: 700; color: var(--text-3); padding: 0 4px; }
-  .ph-show-body { display: flex; flex-direction: column; margin-top: -6px; }
-  .ph-show-row { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; text-align: left; }
-  .ph-show-row:last-child { border-bottom: 0; }
-  .ph-show-row .ps-ico { width: 22px; text-align: center; }
-  .ph-show-row .ps-l { flex: 1; }
-  .ph-show-row .ps-go { color: var(--text-3); font-size: 20px; }
+  /* 표시 ▾ → the choices drop down from the button as pills (like the ＋ menu, upside down) */
+  body.ph-show-on .ph-dial-dim { opacity: 1; pointer-events: auto; }
+  .ph-showdd .ph-show-x { position: fixed; justify-content: center; padding: 0; margin: 0; pointer-events: none; opacity: 0; transition: opacity .15s; border-color: var(--accent); color: var(--accent); }
+  body.ph-show-on .ph-show-x { opacity: 1; pointer-events: auto; }
+  .ph-showdd { display: flex; position: fixed; z-index: 46; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+  .ph-show-row { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px 0 18px; border: 0; border-radius: 26px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--text); font: inherit; font-size: 15.5px; font-weight: 700; text-align: left; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.18); transform-origin: 100% 0; opacity: 0; pointer-events: none;
+    transform: translateY(calc(var(--i) * -62px - 30px)) scale(.35); transition: transform .34s cubic-bezier(.34,1.32,.55,1), opacity .18s ease; transition-delay: calc(var(--i) * 30ms); }
+  body.ph-show-on .ph-show-row { opacity: 1; transform: none; pointer-events: auto; }
+  .ph-show-row:active { filter: brightness(.95); }
+  html.calm .ph-show-row { transition: none !important; }
+  .ph-show-row .ps-ico { width: 22px; text-align: center; font-size: 19px; }
+  .ph-show-row .ps-l { margin-right: 6px; }
+  .ph-show-row .ps-go { color: var(--text-3); font-size: 20px; padding-right: 6px; }
   .ph-show-row .ps-sw { width: 44px; height: 26px; border-radius: 99px; background: var(--panel-2); position: relative; transition: background .18s; }
   .ph-show-row .ps-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s cubic-bezier(.3,1.3,.5,1); }
   .ph-show-row.on .ps-sw { background: var(--accent); }
   .ph-show-row.on .ps-sw::after { transform: translateX(18px); }
 }
 @media (max-width: 760px) {
-  /* 오늘 card: three centered areas split by thin lines */
-  .ph-today .pt-n > div { text-align: center; }
-  .ph-today .pt-n > div + div { border-left: 1px solid var(--line-soft); }
   /* view switch: the current view in the main colour, sliding like the bottom tabs */
   #page-calendar > .toolbar #viewSwitch.sl > .slide-thumb { background: var(--accent) !important; box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 30%, transparent) !important; }
   #page-calendar > .toolbar #viewSwitch button.active { color: #fff !important; }
@@ -4006,7 +3999,8 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   /* phone list: every marker in one column, so all titles start at one x */
   .fc-phoneList-view .fc-list-event-graphic { width: 18px; text-align: center; }
   .fc-phoneList-view .todo-ev .fc-list-event-dot { display: inline-block; box-sizing: border-box; width: 17px; height: 17px; border: 2px solid var(--c, var(--text-3)) !important; border-radius: 5px; background: transparent; position: relative; vertical-align: middle; cursor: pointer; }
-  .fc-phoneList-view .todo-ev.done .fc-list-event-dot { background: var(--c, var(--text-3)); }
+  .fc-phoneList-view .fc-list-day > * { z-index: 3; }
+  .fc-phoneList-view .todo-ev.done .fc-list-event-dot {background: var(--c, var(--text-3)); }
   .fc-phoneList-view .todo-ev.done .fc-list-event-dot::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .fc-phoneList-view .log-ev .fc-list-event-dot { border: 0 !important; width: auto; height: auto; background: none; }
   .fc-phoneList-view .log-ev .fc-list-event-dot::before { content: "✎"; font-size: 15px; color: var(--c, var(--text-3)); }
@@ -4020,10 +4014,9 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   /* view switch: the highlight sits with the same gap above and below */
   #page-calendar > .toolbar #viewSwitch { box-sizing: border-box; }
   #page-calendar > .toolbar #viewSwitch button { height: 26px !important; }
-  /* the same 12 between switch row · 오늘 card · list · bottom tabs */
+  /* the same 12 between switch row · list · bottom tabs */
   body.ph #page-calendar > .toolbar { padding-bottom: 0 !important; }
   #page-calendar .calendar-wrap { gap: 0 !important; padding-top: 12px !important; padding-bottom: 9px !important; }
-  #phToday { margin-bottom: 12px !important; }
   #calMemo:empty { display: none !important; }
   #calMemo:not(:empty) { margin-top: 12px; }
 }
