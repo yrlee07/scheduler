@@ -2379,73 +2379,138 @@
   // to-dos that belong to no project
   const isGeneral = (t) => !t.projectId || !projById(t.projectId);
   // dashboard above the project columns: today · this week · finished · active projects, deadlines, stalled projects
+  // 대시보드: A 오늘 (big numbers) · B 챙길 것 (only what needs action) · C 흐름 (12 weeks + this week vs last)
+  // · D 프로젝트 (progress ring + where today sits in the project's period) · E 다음 마감 (5; 3 on the phone)
+  let dbFlow = store("dbFlow") === "grass" ? "grass" : "week"; // phone: which 흐름 view shows
   function renderDash() {
-    const t0 = todayStr(), wkEnd = ymd(addDays(parseDay(t0), 7));
-    const todos = local.todos;
+    const t0 = todayStr(), today = parseDay(t0), DAY = 86400000;
+    const todos = local.todos, open = todos.filter((t) => !t.done);
     const todayAll = todos.filter((t) => t.due === t0), todayDone = todayAll.filter((t) => t.done).length;
-    const open = todos.filter((t) => !t.done);
-    const overdue = open.filter((t) => t.due && t.due < t0);
-    const thisWeek = open.filter((t) => t.due && t.due >= t0 && t.due <= wkEnd);
-    const week = weekOf(t0), lastWeek = weekOf(ymd(addDays(parseDay(t0), -7)));
-    const perDay = week.map((k) => todos.filter((t) => t.done && t.doneAt === k).length);
-    const doneWeek = perDay.reduce((a, v) => a + v, 0);
-    const doneLast = todos.filter((t) => t.done && lastWeek.includes(t.doneAt)).length;
+    const overdue = open.filter((t) => t.due && t.due < t0).sort(byDue);
+    const doneOn = (k) => todos.filter((t) => t.done && t.doneAt === k).length;
+    const week = weekOf(t0), lastWeek = weekOf(ymd(addDays(today, -7)));
+    const perDay = week.map(doneOn), perLast = lastWeek.map(doneOn);
+    const doneWeek = perDay.reduce((a, v) => a + v, 0), doneLast = perLast.reduce((a, v) => a + v, 0);
     const roots = childrenOf(null).filter(visibleProj);
     const active = roots.filter((p) => p.status === "active");
     const avg = active.length ? Math.round(active.reduce((a, p) => a + pctOf(todoCounts(p.id, true)), 0) / active.length) : 0;
-    const maxDay = Math.max(1, ...perDay);
-    const trend = doneWeek > doneLast ? `<span class="up">지난주보다 ${doneWeek - doneLast}개 더</span>` : doneWeek < doneLast ? `<span class="down">지난주 ${doneLast}개</span>` : `<span>지난주와 같아요</span>`;
-    const dash = document.createElement("section");
-    dash.className = "pj-dash";
-    dash.dataset.sum = `오늘 ${todayDone}/${todayAll.length} · 7일 안 마감 ${thisWeek.length} · 이번 주 완료 ${doneWeek}`;
-    dash.innerHTML = `<div class="dash-stats">
-        <div class="dash-tile"><div class="dt-lbl">오늘 할 일</div><div class="dt-num">${todayDone}<small> / ${todayAll.length}</small></div><div class="dt-bar"><i style="width:${todayAll.length ? Math.round((todayDone / todayAll.length) * 100) : 0}%"></i></div></div>
-        <div class="dash-tile"><div class="dt-lbl">7일 안 마감</div><div class="dt-num">${thisWeek.length}<small>개</small></div><div class="dt-sub">${overdue.length ? `<span class="over">지난 마감 ${overdue.length}개</span>` : "지난 마감 없음"}</div></div>
-        <div class="dash-tile"><div class="dt-lbl">이번 주 완료</div><div class="dt-row"><div class="dt-num">${doneWeek}<small>개</small></div><div class="dt-spark">${perDay.map((v, i) => `<i class="${week[i] === t0 ? "today" : ""}" style="height:${Math.max(3, Math.round((v / maxDay) * 26))}px" title="${DOW[i]} ${v}개"></i>`).join("")}</div></div><div class="dt-sub">${trend}</div></div>
-        <div class="dash-tile"><div class="dt-lbl">진행 중 프로젝트</div><div class="dt-num">${active.length}<small>개</small></div><div class="dt-sub">평균 진행률 ${avg}%</div></div>
-      </div>
-      <div class="dash-cols">
-        <div class="dash-card"><div class="card-title">⏰ 마감 <span class="muted">지난 7일 · 앞으로 7일</span></div><ul class="dash-due"></ul></div>
-        <div class="dash-card"><div class="card-title">📈 프로젝트 진행률<span class="muted">완료 / 전체 할 일</span></div><ul class="dash-prog"></ul></div>
-      </div>`;
-    const dueUl = dash.querySelector(".dash-due");
-    // due within 7 days back … 7 days ahead (done ones stay, marked), plus anything older still open
-    const wkStart = ymd(addDays(parseDay(t0), -7));
-    const soon = todos.filter((t) => t.due && ((t.due >= wkStart && t.due <= wkEnd) || (!t.done && t.due < wkStart))).sort(byDue);
-    if (!soon.length) dueUl.innerHTML = '<li class="muted dash-empty">앞뒤 7일 안에 마감인 할 일이 없어요</li>';
-    soon.forEach((t) => {
-      const p = projById(t.projectId), info = dueInfo(t.due, !!t.done);
-      const li = document.createElement("li");
-      if (t.done) li.className = "done";
-      li.innerHTML = `<button type="button" class="tcheck${t.done ? " on" : ""}" title="${t.done ? "완료 취소" : "완료"}"></button><span class="dash-tag due-chip ${info.cls}">${info.text}</span><span class="dash-t"></span>${p ? `<span class="chip" style="--c:${rootOf(p).color}"></span>` : ""}`;
-      li.querySelector(".dash-t").textContent = t.title;
-      if (p) li.querySelector(".chip").textContent = p.name;
-      li.querySelector(".tcheck").onclick = (e) => { e.stopPropagation(); const d = !t.done; setTodo(t, { done: d }); toast(d ? `‘${t.title}’ 완료` : `‘${t.title}’ 완료 취소`); };
-      if (p) { li.classList.add("link"); li.onclick = () => openProject(p.id); }
-      dueUl.appendChild(li);
-    });
-    const progUl = dash.querySelector(".dash-prog");
-    if (!roots.length) progUl.innerHTML = '<li class="muted dash-empty">프로젝트가 없어요</li>';
-    roots.forEach((p) => {
+    const dday = (due) => { const n = Math.round((parseDay(due) - today) / DAY); return n === 0 ? "D-day" : n > 0 ? `D-${n}` : `D+${-n}`; };
+    // per project: progress, where today sits between start and due, days since anything happened
+    const info = roots.map((p) => {
       const ids = new Set([p.id, ...descendantsOf(p.id).map((d) => d.id)]);
       const mine = todos.filter((t) => ids.has(t.projectId));
       const c = todoCounts(p.id, true), pct = pctOf(c);
+      const st = projStart(p), due = p.due || "";
+      const span = st && due ? (parseDay(due) - parseDay(st)) / DAY : 0;
+      const timePct = span > 0 ? Math.max(0, Math.min(100, Math.round(((today - parseDay(st)) / DAY / span) * 100))) : null;
       const last = mine.map((t) => (t.done && t.doneAt) || (t.created || "").slice(0, 10)).filter(Boolean).sort().pop();
-      const idle = last ? Math.round((parseDay(t0) - parseDay(last)) / 86400000) : 0;
-      const stale = p.status === "active" && c.open > 0 && idle >= 7;
-      const subs = descendantsOf(p.id).filter(visibleProj);
-      const row =(x, cc, pc, sub) => {
-        const r = document.createElement("li");
-        r.className = "link" + (sub ? " dp-sub" : "") + (!sub && subs.length ? " has-sub" : "") + (!sub && stale ? " stale" : "");
-        r.style.setProperty("--c", rootOf(x).color);
-        r.innerHTML = `<span class="dp-name"><i></i><span></span></span><span class="dp-dd">${ddBadge(x.due, x.status === "done")}</span><span class="dp-bar"><i style="width:${pc}%"></i></span><span class="dp-cnt">${cc.done}/${cc.total}</span><span class="dp-pct">${pc}%</span>${!sub && stale ? `<span class="dp-warn" title="남은 할 일 ${cc.open}개">⚠ ${idle}일째</span>` : ""}`;
-        r.querySelector(".dp-name span").textContent = x.name; // a sub-project is marked by its ▶
-        r.onclick = () => openProject(x.id);
-        progUl.appendChild(r);
-      };
-      row(p, c, pct, false);
-      subs.forEach((s) => { const sc = todoCounts(s.id, true); row(s, sc, pctOf(sc), true); });
+      const idle = last ? Math.round((today - parseDay(last)) / DAY) : 0;
+      const live = p.status === "active";
+      return { p, c, pct, due, timePct, idle, stale: live && c.open > 0 && idle >= 7, behind: live && due && due >= t0 && timePct != null && timePct - pct >= 20 && (parseDay(due) - today) / DAY <= 14 };
+    }).sort((a, b) => (a.p.status === "done") - (b.p.status === "done") || (a.due || "9999").localeCompare(b.due || "9999"));
+    const trend = doneWeek > doneLast ? `<span class="up">▲ 지난주보다 ${doneWeek - doneLast}개 더</span>` : doneWeek < doneLast ? `<span class="down">지난주 ${doneLast}개</span>` : "지난주와 같아요";
+
+    const dash = document.createElement("section");
+    dash.className = "pj-dash db";
+    dash.innerHTML = `
+      <div class="db-card db-hero">
+        <div class="db-next"><div class="db-lb">다음 일정</div><div class="db-ev">…</div><div class="db-sub"></div></div>
+        <div><div class="db-lb">오늘 남은 할 일</div><div class="db-big">${todayAll.length - todayDone}<small>/ ${todayAll.length}</small></div><div class="db-sub">${todayDone ? `${todayDone}개 끝냈어요` : todayAll.length ? "아직 시작 전" : "오늘 마감 없음"}</div></div>
+        <div><div class="db-lb">기한 지남</div><div class="db-big${overdue.length ? " red" : ""}">${overdue.length}<small>개</small></div><div class="db-sub">${overdue.length ? "챙길 것에서 바로 처리" : "밀린 게 없어요"}</div></div>
+        <div><div class="db-lb">이번 주 완료</div><div class="db-big">${doneWeek}<small>개</small></div><div class="db-sub">${trend}</div></div>
+        <div><div class="db-lb">진행 중 프로젝트</div><div class="db-big">${active.length}<small>개</small></div><div class="db-sub">평균 ${avg}%</div></div>
+      </div>
+      <div class="db-card db-alert"><div class="db-ttl">⚠️ 챙길 것 <small>여기 있는 것만 보면 돼요</small></div><ul></ul></div>
+      <div class="db-card db-flow"><div class="db-ttl">📈 흐름 <small>최근 12주 완료 · 이번 주와 지난주</small><span class="db-leg">적음<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>많음</span></div>
+        <div class="segmented small db-seg"><button type="button" data-v="week">이번 주</button><button type="button" data-v="grass">12주</button></div>
+        <div class="db-flow-body"><div class="db-grass"></div><div class="db-week"></div></div>
+        <div class="db-sub db-flow-note">회색 = 지난주 · 파랑 = 이번 주</div></div>
+      <div class="db-card db-proj"><div class="db-ttl">📁 프로젝트 <small>링 = 진행률 · 세로선 = 기간 중 오늘</small></div><div class="db-plist"></div></div>
+      <div class="db-card db-due"><div class="db-ttl">⏰ 다음 마감</div><ul></ul></div>`;
+
+    // A: next timed event today or tomorrow (from the calendar cache; nothing to show without one)
+    const evBox = dash.querySelector(".db-ev"), evSub = dash.querySelector(".db-next .db-sub");
+    (async () => {
+      let evs = [];
+      try { const ids = visibleIds(); evs = ids.length ? await listEvents(ids, isoLocal(today), isoLocal(addDays(today, 2))) : []; } catch { /* no events */ }
+      const now = Date.now();
+      const nx = evs.filter((e) => !e.allDay && new Date(e.start).getTime() > now).sort((a, b) => a.start.localeCompare(b.start))[0];
+      if (!nx) { evBox.textContent = "남은 일정 없음"; evBox.classList.add("none"); evSub.textContent = "오늘·내일"; return; }
+      const at = new Date(nx.start), mins = Math.round((at - now) / 60000);
+      evBox.textContent = `${fmtTime(nx.start)} ${nx.title || "(제목 없음)"}`;
+      evBox.style.setProperty("--c", colorOf(nx));
+      evSub.textContent = ymd(at) !== t0 ? "내일" : mins < 60 ? `${mins}분 뒤` : `${Math.floor(mins / 60)}시간 뒤`;
+    })();
+
+    // B: overdue to-dos (check them off here), stalled projects, projects running behind near their due
+    const al = dash.querySelector(".db-alert ul");
+    const pill = (cls, text) => `<span class="db-pill ${cls}">${text}</span>`;
+    const doneBtn = (t) => { const b = document.createElement("button"); b.type = "button"; b.className = "tcheck"; b.title = "완료"; b.onclick = (e) => { e.stopPropagation(); setTodo(t, { done: true }); toast(`‘${t.title}’ 완료`); }; return b; };
+    overdue.slice(0, 6).forEach((t) => {
+      const li = document.createElement("li"), p = projById(t.projectId);
+      li.innerHTML = `${pill("red", `${Math.round((today - parseDay(t.due)) / DAY)}일 지남`)}<span class="db-t"></span>`;
+      li.querySelector(".db-t").textContent = t.title;
+      li.prepend(doneBtn(t));
+      if (p) { li.classList.add("link"); li.onclick = () => openProject(p.id); }
+      al.appendChild(li);
     });
+    if (overdue.length > 6) al.insertAdjacentHTML("beforeend", `<li class="db-more">기한 지난 할 일 ${overdue.length - 6}개 더</li>`);
+    info.filter((x) => x.stale || x.behind).forEach((x) => {
+      const li = document.createElement("li");
+      li.className = "link";
+      li.innerHTML = `${x.stale ? pill("yel", `${x.idle}일째 멈춤`) : pill("yel", dday(x.due))}<span class="db-t"></span><span class="db-m">${x.stale ? `남은 할 일 ${x.c.open}개` : `진행 ${x.pct}%`}</span>`;
+      li.querySelector(".db-t").textContent = x.p.name;
+      li.onclick = () => openProject(x.p.id);
+      al.appendChild(li);
+    });
+    if (!al.children.length) al.innerHTML = '<li class="db-empty">챙길 게 없어요 👍</li>';
+
+    // C: 12 weeks of finished to-dos (Sun–Sat columns), and this week next to last week
+    const g = dash.querySelector(".db-grass"), w0 = addDays(parseDay(week[0]), -77);
+    for (let i = 0; i < 84; i++) {
+      const k = ymd(addDays(w0, i)), n = k > t0 ? -1 : doneOn(k);
+      const cell = document.createElement("i");
+      cell.className = n < 0 ? "fut" : "l" + (n === 0 ? 0 : n === 1 ? 1 : n <= 2 ? 2 : n <= 4 ? 3 : 4);
+      if (n >= 0) cell.title = `${+k.slice(5, 7)}/${+k.slice(8)} · ${n}개`;
+      g.appendChild(cell);
+    }
+    const maxD = Math.max(1, ...perDay, ...perLast);
+    dash.querySelector(".db-week").innerHTML = week.map((k, i) => `<div class="${k === t0 ? "today" : ""}"><span class="db-bars"><i class="last" style="height:${Math.round((perLast[i] / maxD) * 56) + 3}px" title="지난주 ${perLast[i]}개"></i><i class="${k > t0 ? "fut" : ""}" style="height:${Math.round((perDay[i] / maxD) * 56) + 3}px" title="이번 주 ${perDay[i]}개"></i></span>${DOW[i]}</div>`).join("");
+    const flow = dash.querySelector(".db-flow");
+    const setFlow = (v) => { dbFlow = v; flow.dataset.v = v; flow.querySelectorAll(".db-seg button").forEach((b) => b.classList.toggle("active", b.dataset.v === v)); };
+    flow.querySelectorAll(".db-seg button").forEach((b) => { b.onclick = () => { setFlow(b.dataset.v); store("dbFlow", b.dataset.v); }; });
+    setFlow(dbFlow);
+
+    // D: each main project — ring, name, progress bar with today's place in its period, D-day
+    const pl = dash.querySelector(".db-plist");
+    if (!info.length) pl.innerHTML = '<div class="db-empty">프로젝트가 없어요</div>';
+    info.forEach((x) => {
+      const r = document.createElement("div");
+      r.className = "db-prow" + (x.p.status === "done" ? " done" : "");
+      r.style.setProperty("--c", x.p.color);
+      r.style.setProperty("--p", x.pct + "%");
+      const late = x.due && x.due < t0 && x.p.status !== "done";
+      r.innerHTML = `<span class="db-ring"><b>${x.pct}%</b></span><span class="db-pn"></span><span class="db-tl"><i style="width:${x.pct}%"></i>${x.timePct != null && x.p.status !== "done" ? `<em style="left:${x.timePct}%" title="기간 중 오늘"></em>` : ""}</span><span class="db-dd${late || x.behind ? " red" : ""}">${x.p.status === "done" ? "완료" : x.due ? dday(x.due) : "마감 없음"}</span>`;
+      r.querySelector(".db-pn").textContent = x.p.name;
+      r.title = `${x.p.name} · 할 일 ${x.c.done}/${x.c.total}`;
+      r.onclick = () => openProject(x.p.id);
+      pl.appendChild(r);
+    });
+
+    // E: the next due to-dos
+    const du = dash.querySelector(".db-due ul");
+    const next = open.filter((t) => t.due && t.due >= t0).sort(byDue).slice(0, 5);
+    const tmr = ymd(addDays(today, 1));
+    next.forEach((t) => {
+      const li = document.createElement("li"), p = projById(t.projectId);
+      const lbl = t.due === t0 ? "오늘" : t.due === tmr ? "내일" : `${+t.due.slice(5, 7)}/${+t.due.slice(8)}`;
+      li.innerHTML = `${pill(t.due <= tmr ? "yel" : "gray", lbl)}${p ? `<span class="db-dot" style="--c:${rootOf(p).color}"></span>` : ""}<span class="db-t"></span>`;
+      li.querySelector(".db-t").textContent = t.title;
+      li.prepend(doneBtn(t));
+      if (p) { li.classList.add("link"); li.onclick = () => openProject(p.id); li.title = p.name; }
+      du.appendChild(li);
+    });
+    if (!next.length) du.innerHTML = '<li class="db-empty">다가오는 마감이 없어요</li>';
     return dash;
   }
   function renderIndexTabs() {
