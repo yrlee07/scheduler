@@ -970,7 +970,8 @@ function buildCalendar() {
     datesSet: updateHeader,
     eventsSet: () => { renderDaySideSoon(); if (window.Workspace && Workspace.calMemoOn) renderMini(); },
     dayCellContent: (arg) => (arg.view.type === "agenda" ? `${arg.date.getMonth() + 1}. ${arg.date.getDate()}.`
-      : arg.view.type === "threeWeek" && arg.date.getDate() === 1 ? `${arg.date.getMonth() + 1}/1` : arg.dayNumberText.replace("일", "")),
+      : arg.view.type === "threeWeek" ? (arg.date.getDate() === 1 ? `${arg.date.getMonth() + 1}/1` : String(arg.date.getDate()))
+      : arg.dayNumberText.replace("일", "")),
     eventClick: (info) => {
       info.jsEvent.preventDefault();
       const e = info.event, p = e.extendedProps;

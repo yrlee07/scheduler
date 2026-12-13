@@ -2686,6 +2686,8 @@
     head.style.setProperty("--pc", p.color);
     if (parentOf(p)) head.querySelector(".pd-color").remove(); // sub-projects follow the main colour; the number sits here instead
     body.appendChild(head);
+    // phone: the sub-project row lives inside the project card as small chips
+    if (matchMedia("(max-width: 760px)").matches) head.appendChild(strip);
 
     const colors = document.createElement("div");
     colors.className = "pd-colors hidden";

@@ -4100,6 +4100,35 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #settingsOverlay .set-body .segmented > .slide-thumb { display: none !important; }
   #settingsOverlay .set-body .segmented > button { flex: 1 1 0; min-width: 0; height: 100%; padding: 0 4px; border-radius: 9px; font-size: 13.5px; }
   #settingsOverlay .set-body .segmented > button.active { background: var(--accent) !important; color: #fff !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 30%, transparent); }
+  /* project page: project names as plain underlined tabs, one card for the project (name · progress · status · 기간 · 세부 chips), lighter boxes below */
+  .pj-tabs { gap: 18px !important; padding: 0 4px !important; margin: 0 0 12px !important; border: 0 !important; border-bottom: 1px solid var(--line-soft) !important; }
+  .pj-tab { border: 0 !important; border-radius: 0 !important; padding: 10px 0 9px !important; background: none !important; box-shadow: none !important; font-size: 14px !important; color: var(--text-3) !important; border-bottom: 2.5px solid transparent !important; }
+  .pj-tab.on { color: var(--text) !important; font-weight: 800 !important; border-bottom-color: var(--c) !important; border-top: 0 !important; }
+  .pj-tab.on::after, .pj-tab::before { display: none !important; }
+  .pj-tab .tab-pct { display: none !important; }
+  .pj-sheet, .pd-body { border: 0 !important; box-shadow: none !important; background: none !important; }
+  .pj-sheet { padding-top: 0 !important; margin-top: 0 !important; }
+  .pj-tabs { margin-bottom: 12px !important; }
+  .pj-sheet::before { display: none !important; }
+  .pd-head { position: relative !important; background: var(--panel) !important; border: 0 !important; border-radius: 16px !important; box-shadow: 0 1px 4px rgba(0,0,0,.05) !important; padding: 16px 16px 14px !important; margin: 0 0 12px !important; }
+  .pd-head .dd { border: 0 !important; background: var(--panel-2) !important; box-shadow: none !important; height: 28px !important; font-size: 12.5px !important; color: var(--text-2) !important; border-radius: 8px !important; }
+  .pd-head .dd .dd-caret { display: none !important; }
+  .pd-right label, .pd-right > * { border: 0 !important; box-shadow: none !important; }
+  .pd-head .pd-del { position: absolute !important; right: 14px; top: 16px; background: none !important; color: var(--text-3) !important; font-weight: 500 !important; padding: 0 !important; height: auto !important; }
+  /* 세부 row: chips at the bottom of the card */
+  .pd-head .pj-strip { display: flex !important; flex-wrap: wrap; gap: 6px; height: auto !important; margin: 12px 0 0 !important; padding: 12px 0 0 !important; border: 0 !important; border-top: 1px solid var(--line-soft) !important; overflow: visible !important; animation: none !important; }
+  .pd-head .pj-strip .strip-div { display: none !important; }
+  .pd-head .pj-strip .sub-card { width: auto !important; height: auto !important; min-height: 0 !important; padding: 5px 11px !important; border: 0 !important; border-radius: 999px !important; background: var(--panel-2) !important; box-shadow: none !important; gap: 0 !important; display: inline-flex !important; color: var(--text-2) !important; font-size: 12.5px !important; font-weight: 600 !important; animation: none !important; }
+  .pd-head .pj-strip .sub-card > :not(.sc-name):not(.sc-kicker) { display: none !important; }
+  .pd-head .pj-strip .sub-card .sc-name { font-size: 12.5px !important; font-weight: inherit !important; gap: 4px; }
+  .pd-head .pj-strip .sub-card .sc-no { font-size: 11px; opacity: .7; }
+  .pd-head .pj-strip .sub-card.overview.on .sc-name { display: none !important; }
+  .pd-head .pj-strip .sub-card.overview.on .sc-kicker { display: block !important; font-size: 12.5px !important; letter-spacing: 0 !important; color: inherit !important; text-transform: none !important; }
+  .pd-head .pj-strip .sub-card.overview.on .sc-kicker::after { content: ""; }
+  .pd-head .pj-strip .sub-card.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)) !important; color: var(--accent) !important; font-weight: 800 !important; }
+  .pd-head .pj-strip .sub-card.add { background: none !important; color: var(--text-3) !important; }
+  .pd-phtabs { border: 0 !important; box-shadow: none !important; background: var(--panel-2) !important; }
+  .card.pd-todo { border: 0 !important; box-shadow: 0 1px 4px rgba(0,0,0,.05) !important; border-radius: 16px !important; }
   /* 한 달 모아보기: one grid with thin lines between days (like 가계부), only date · emotion dots · sentence */
   .j-monthview .jmv-grid { gap: 1px !important; background: var(--line-soft); border: 1px solid var(--line-soft); border-radius: 10px; overflow: hidden; }
   .j-monthview .jmv-dow { background: var(--panel); padding: 6px 0 !important; }
