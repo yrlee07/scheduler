@@ -3620,7 +3620,7 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 .mini-grid .d.dcell { height: 44px !important; line-height: normal !important; display: grid !important; grid-template-rows: 20px 10px 12px; justify-items: center; align-items: center; padding: 2px 0 0 !important; border-radius: 9px; }
 .mini-grid .d.dcell .dc-n { font-size: 13px; line-height: 20px; }
 .mini-grid .d.dcell .dc-mood { width: 7px; height: 7px; border-radius: 50%; background: var(--mc, transparent); }
-.mini-grid .d.dcell .dc-cond { font-size: 8.5px; line-height: 12px; letter-spacing: -1px; color: #f0b44b; white-space: nowrap; }
+.mini-grid .d.dcell .dc-cond { font-size: 6.5px; line-height: 12px; letter-spacing: -0.8px; color: #f0b44b; white-space: nowrap; max-width: 100%; overflow: hidden; }
 .mini-grid .d.dcell.jsel .dc-cond { color: #fff; }
 .mini-grid .d.dcell.jsel .dc-mood { box-shadow: 0 0 0 1.5px #fff; }
 .mini-grid .d.dcell.out .dc-mood, .mini-grid .d.dcell.out .dc-cond { opacity: .45; }
@@ -4162,6 +4162,10 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
    plain underlined project tabs, one light project card, thin-line diary sections, coloured routine bar, one-grid month view).
    Only looks change here; nothing that exists only on the PC is hidden. */
 @media (min-width: 761px) {
+  /* sidebar: 프로젝트 진행률 · 오늘 lists (and their scrollbars) reach closer to the right edge; clock · 새 일정 · mini calendar keep their width */
+  .sidebar .side-half { margin-right: -14px !important; }
+  /* 월 view: timed events on a lighter tint; all-day bars keep their full colour */
+  .fc-dayGridMonth-view .fc-daygrid-block-event:has(.fc-event-time) { --ev-mix: 13%; }
   /* settings */
   #settingsOverlay .set-body .segmented { border: 0 !important; box-shadow: none !important; background: var(--panel-2) !important; padding: 3px; gap: 2px; border-radius: 12px; }
   #settingsOverlay .set-body .segmented > .slide-thumb { display: none !important; }

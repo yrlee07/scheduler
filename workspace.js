@@ -1469,7 +1469,10 @@
     const i = before && before !== t ? list.indexOf(before) : -1;
     list.splice(i < 0 ? list.length : i, 0, t);
     t.groupId = b.id; t.projectId = bundlePid(b);
-    list.forEach((x, n) => { x.gOrder = n; });
+    // the bundle stacks by due date (earliest first, no date last); same date keeps the order it had
+    const dueKey = (x) => x.due || "9999-99-99";
+    list.map((x, n) => [x, n]).sort((a, c) => dueKey(a[0]).localeCompare(dueKey(c[0])) || a[1] - c[1])
+      .forEach(([x], n) => { x.gOrder = n; });
     persist("todos"); renderProjectsPage(); renderSide();
   }
   function leaveBundle(t) { t.groupId = null; persist("todos"); renderProjectsPage(); }
