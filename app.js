@@ -1115,22 +1115,12 @@ function upOne() {
   if (calendar && calendar.view.type !== phoneView("agenda")) { setView("agenda"); goToday(); return true; }
   return false; // already home
 }
-function askExit(stay) {
-  const box = document.createElement("div");
-  box.className = "scope-overlay exit-overlay";
-  box.innerHTML = `<div class="scope-card" role="dialog" aria-modal="true"><div class="scope-title">Scheduler를 종료할까요?</div>
-    <div class="scope-foot"><button type="button" class="btn-ghost small scope-no">취소</button><button type="button" class="btn-primary small scope-yes">종료</button></div></div>`;
-  const cancel = () => { box.remove(); stay(); };
-  box.querySelector(".scope-no").onclick = cancel;
-  box.onmousedown = (e) => { if (e.target === box) cancel(); };
-  box.querySelector(".scope-yes").onclick = async () => {
-    // save first (briefly), then leave: stepping back past the app's first page closes an installed app
-    try { const r = window.Workspace && Workspace.flushAll && Workspace.flushAll(); if (r && r.then) await Promise.race([r, new Promise((ok) => setTimeout(ok, 1200))]); } catch (e) {}
-    box.remove();
-    try { window.close(); } catch (e) {}
-    history.back();
-  };
-  document.body.appendChild(box);
+// a web page cannot close an installed app by itself (window.close / history.back do nothing on its first page),
+// so at home the first back press saves and warns, and a second one within 2s is left to the phone, which closes the app
+function armExit(rearm) {
+  try { window.Workspace && Workspace.flushAll && Workspace.flushAll(); } catch (e) {}
+  toast("뒤로 버튼을 한 번 더 누르면 종료돼요");
+  setTimeout(rearm, 2000);
 }
 function setupBackNav() {
   if (!isWebApp() || setupBackNav.done) return;
@@ -1138,10 +1128,8 @@ function setupBackNav() {
   const push = () => history.pushState({ sched: 1 }, "");
   push();
   addEventListener("popstate", () => {
-    const ex = document.querySelector(".exit-overlay");
-    if (ex) return; // (not reached while the question is up: that back press leaves the app)
     if (upOne()) return push();
-    askExit(push);
+    armExit(push); // no guard entry for 2s: the next back press leaves the app
   });
 }
 
