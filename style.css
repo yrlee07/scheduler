@@ -4321,3 +4321,62 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .db-prow .db-tl { grid-column: 2 / 4; grid-row: 2; height: 8px; }
   .db-due li:nth-child(n+4) { display: none; }
 }
+
+/* phone to-do rows (layout B): [tag column] title ........ date / project under the title; empty placeholders hidden */
+@media (max-width: 760px) {
+  html body #page-projects ul li.todo.todo { position: relative !important; display: grid !important; grid-template-columns: 34px minmax(0, 1fr) auto !important; column-gap: 8px !important; row-gap: 2px !important; align-items: center !important; padding: 10px 4px 10px 42px !important; height: auto !important; min-height: 0 !important; }
+  html body #page-projects ul li.todo.todo > .tcheck { position: absolute !important; left: 4px; top: 50%; transform: translateY(-50%); margin: 0 !important; }
+  html body #page-projects ul li.todo.todo > .cat-pick { grid-column: 1 !important; grid-row: 1 !important; justify-content: flex-start !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important; font-size: 12px !important; font-weight: 700 !important; }
+  html body #page-projects ul li.todo.todo > .cat-pick .dd-caret { display: none !important; }
+  html body #page-projects ul li.todo.todo > .cat-pick.empty { display: flex !important; visibility: hidden !important; }
+  html body #page-projects ul li.todo.todo > .ttitle { grid-column: 2 !important; grid-row: 1 !important; width: auto !important; min-width: 0; padding: 0 !important; height: 22px !important; line-height: 22px; font-size: 15px !important; }
+  html body #page-projects ul li.todo.todo > .due-chip { grid-column: 3 !important; grid-row: 1 !important; justify-self: end; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important; font-size: 12.5px !important; font-weight: 700 !important; }
+  html body #page-projects ul li.todo.todo > .due-chip:not(.soon):not(.over):not(.today) { color: var(--text-3) !important; }
+  /* date column: one width for every row */
+  html body #page-projects ul li.todo.todo > .due-chip { width: 84px !important; justify-content: flex-end !important; text-align: right; }
+
+  html body #page-projects ul li.todo.todo > .tchip-slot { grid-column: 2 !important; grid-row: 2 !important; margin: 0 !important; display: flex !important; justify-content: flex-start !important; width: auto !important; }
+  html body #page-projects ul li.todo.todo > .tchip-slot:not(:has(.chip)) { display: none !important; }
+  html body #page-projects ul li.todo.todo > .tchip-slot .chip { background: none !important; border: 0 !important; padding: 0 !important; height: auto !important; font-size: 12px !important; font-weight: 600 !important; color: var(--text-3) !important; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html body #page-projects ul li.todo.todo > .tchip-slot .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+  html body #page-projects ul li.todo.todo > .tmemo:not(.has), html body #page-projects ul li.todo.todo > .tswap, html body #page-projects ul li.todo.todo > .tdel { display: none !important; }
+  html body #page-projects ul li.todo.todo > .tmemo.has { grid-column: 3 !important; grid-row: 2 !important; justify-self: end; margin: 0 !important; height: 18px !important; }
+  /* bundle head: name line, then the project as grey text (tap to move the bundle) */
+  html body #page-projects .tbundle .tb-head { flex-wrap: wrap !important; row-gap: 2px !important; }
+  html body #page-projects .tbundle .tb-head::after { content: ""; flex-basis: 100%; order: 4; }
+  html body #page-projects .tbundle .tb-proj { order: 5 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 0 0 26px !important; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 12.5px !important; font-weight: 600 !important; color: var(--text-3) !important; display: inline-flex !important; }
+  html body #page-projects .tbundle .tb-proj .dd-caret { display: none !important; }
+  /* filter row: project and tag side by side */
+  #pjTools:has(.it-cat) { justify-content: flex-start !important; }
+}
+/* PC bundle head: name + project on the left; count · bar · date line up with the rows' date column; ✕ with the rows' ✕ */
+@media (min-width: 761px) {
+  #page-projects .tbundle .tb-head { padding-right: 6px !important; }
+  #page-projects .tbundle .tb-fold { order: -3; }
+  #page-projects .tbundle .tb-name { order: -2; flex: 0 1 auto !important; field-sizing: content; min-width: 60px; max-width: 360px; }
+  #page-projects .tbundle .tb-proj { order: -1; margin-right: auto !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 4px !important; color: var(--text-3) !important; font-weight: 600 !important; }
+  #page-projects .tbundle .tb-proj .dd-caret { opacity: .5; }
+  #page-projects .tbundle .tb-due { width: 128px; flex: none; text-align: center; margin-right: 2px; }
+}
+/* a bundle's 저장 button only shows once something is typed */
+.tb-add:has(.tb-input:placeholder-shown) .form-save { visibility: hidden; }
+/* PC to-do row: the hover-only buttons (묶음에서 빼기 · 기록으로 바꾸기 · 삭제) no longer hold empty slots;
+   they float in a small pill just left of the date, so the memo mark sits right after the date */
+@media (min-width: 761px) {
+  #page-projects li.todo { position: relative; }
+  #page-projects li.todo > .tb-out, #page-projects li.todo > .tswap, #page-projects li.todo > .tdel { position: absolute !important; top: 50%; transform: translateY(-50%); margin: 0 !important; z-index: 2; background: var(--panel) !important; box-shadow: 0 1px 4px rgba(0,0,0,.12); border-radius: 7px !important; pointer-events: none; }
+  #page-projects li.todo:hover > .tb-out, #page-projects li.todo:hover > .tswap, #page-projects li.todo:hover > .tdel, #page-projects li.todo:focus-within > .tdel { pointer-events: auto; }
+  #page-projects li.todo > .tdel { right: 176px; }
+  #page-projects li.todo > .tedit { position: absolute !important; top: 50%; transform: translateY(-50%); right: 202px; z-index: 2; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 7px; background: var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.12); color: var(--text-2); font-size: 12px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .12s; }
+  #page-projects li.todo:hover > .tedit, #page-projects li.todo:focus-within > .tedit { opacity: 1; pointer-events: auto; }
+  #page-projects li.todo > .tedit:hover { color: var(--accent); }
+  #page-projects li.todo > .tmemo { width: 22px; flex: none; margin-left: -2px; }
+
+}
+/* ✎ 수정 menu */
+.row-menu { position: fixed; z-index: 1300; display: flex; flex-direction: column; min-width: 140px; padding: 5px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+.row-menu button { height: 32px; border: 0; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; text-align: left; padding: 0 12px; border-radius: 7px; cursor: pointer; }
+.row-menu button:hover { background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 760px) { #page-projects li.todo > .tedit { display: none !important; } }
+/* a to-do with a set time: a small clock after the date */
+.due-chip .dc-clock { font-style: normal; font-size: 9px; margin-right: 3px; opacity: .75; }

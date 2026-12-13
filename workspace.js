@@ -446,7 +446,7 @@
     const text = time ? `${day} ${time}` : day;
     const full = day + (time ? ` ${time}${end ? "–" + end : ""}` : "");
     const cls = done ? "" : diff < 0 ? "over" : diff === 0 ? "today" : diff <= 3 ? "soon" : "";
-    return { text, cls, full };
+    return { text, cls, full, day, time: time || "" };
   }
   // a to-do's time on its day: { start, end } (30 minutes when only a start is set), or null for a date-only to-do
   function todoRange(t) {
@@ -503,7 +503,8 @@
     const info = dueInfo(value, done, showT && tm.time, showT && tm.end);
     if (tm && tm.hideTime && tm.time) info.full = dueInfo(value, done, tm.time, tm.end).full;
     label.className = "due-chip " + info.cls + (showT && tm.time ? " timed" : "");
-    label.innerHTML = `<span>${info.cls === "none" ? emptyText : '<i class="dc-ico">📅 </i>' + info.text}</span><input type="date">`;
+    // lists show the date only, so every chip is the same size; a set time is a small 🕑 (the time itself is in the tooltip and the calendar)
+    label.innerHTML = `<span>${info.cls === "none" ? emptyText : '<i class="dc-ico">📅 </i>' + (info.time ? '<i class="dc-clock">🕑</i>' : "") + info.day}</span><input type="date">`;
     if (tm) {
       label.tabIndex = 0;
       const open = () => openDuePop(label, value, tm, onChange);
@@ -1322,12 +1323,7 @@
       slot.appendChild(projMover(t, (v) => { t.projectId = v; persist("todos"); renderProjectsPage(); renderSide(); }));
     }
     li.appendChild(slot);
-    if (inB) {
-      const out = document.createElement("button");
-      out.type = "button"; out.className = "tb-out"; out.title = "묶음에서 빼기"; out.textContent = "↥";
-      out.onclick = (e) => { e.stopPropagation(); leaveBundle(t); };
-      li.appendChild(out);
-    } else if (!t.done) {
+    if (!inB && !t.done) {
       // 묶음 ▾: put this to-do into a bundle of the same project
       const bs = bundles().filter((b) => !b.deleted && bundlePid(b) === (projById(t.projectId) ? t.projectId : null));
       if (bs.length) li.insertBefore(dropdown({ value: "", cls: "small tb-pick", title: "묶음에 넣기",
@@ -1342,8 +1338,20 @@
     li.draggable = true;
     li.addEventListener("dragstart", (e) => { if (e.target !== li) return; e.dataTransfer.setData("text/todo", t.id); e.dataTransfer.effectAllowed = "copy"; });
     memoBtn.onclick = (e) => { e.stopPropagation(); openTodoMemo(t); };
-    li.appendChild(swapBtn("todo", t));
     li.appendChild(memoBtn);
+    // ✎ 수정: the less-used actions (묶음에서 빼기 · 기록으로 바꾸기 …) wait in a small menu next to ✕
+    const edit = document.createElement("button");
+    edit.type = "button"; edit.className = "tedit"; edit.title = "수정"; edit.textContent = "✎";
+    edit.onclick = (e) => {
+      e.stopPropagation();
+      rowMenu(edit, [
+        { label: "제목 고치기", fn: () => { const ti = li.querySelector(".ttitle"); ti.focus(); ti.setSelectionRange(ti.value.length, ti.value.length); } },
+        { label: "날짜·시간 바꾸기", fn: () => li.querySelector(".due-chip").click() },
+        inB && { label: "묶음에서 빼기", fn: () => leaveBundle(t) },
+        { label: "기록으로 바꾸기", fn: () => convertWithUndo("todo", t) },
+      ].filter(Boolean));
+    };
+    li.appendChild(edit);
     // clicking the empty part of the row also opens the memo
     li.addEventListener("click", (e) => { if (e.target === li) openTodoMemo(t); });
     const del = document.createElement("button");
@@ -1453,8 +1461,12 @@
   const bundles = () => (local.settings.bundles || (local.settings.bundles = []));
   const bundleById = (id) => (id && bundles().find((b) => b.id === id && !b.deleted)) || null;
   const bundlePid = (b) => (b.projectId && projById(b.projectId) ? b.projectId : null);
-  const bundleItems = (b) => local.todos.filter((t) => t.groupId === b.id).sort((a, c) => (a.gOrder || 0) - (c.gOrder || 0) || (a.created || "").localeCompare(c.created || ""));
+  // a bundle's to-dos always stack by due date (and time); no date goes last; the same day keeps the order they were put in
+  const bundleItems = (b) => local.todos.filter((t) => t.groupId === b.id).sort((a, c) => (a.due || "9999").localeCompare(c.due || "9999") || (a.time || "99").localeCompare(c.time || "99") || (a.gOrder || 0) - (c.gOrder || 0) || (a.created || "").localeCompare(c.created || ""));
+  // bundles stack by their nearest open due date; finished bundles go last
+  const bundleNext = (b) => { const open = bundleItems(b).filter((t) => !t.done); return open.length ? (open.find((t) => t.due) || {}).due || "9998" : "9999"; };
   const inBundle = (t) => !!bundleById(t.groupId);
+  let tbShow = null; // while set, a bundle lists only the to-dos it accepts (the 할 일 화면's tag filter)
   let tbFocus = null, tbAddFocus = null; // the bundle whose name / add box takes the cursor after the next render
   let tbFold = (() => { const v = store("tbFold"); return v && typeof v === "object" ? v : {}; })();
   function newBundle(projectId) {
@@ -1524,7 +1536,7 @@
     if (!folded) {
       const ul = document.createElement("ul");
       ul.className = "todos tb-items";
-      items.forEach((t) => ul.appendChild(todoRow(t, false, true)));
+      (tbShow ? items.filter(tbShow) : items).forEach((t) => ul.appendChild(todoRow(t, false, true)));
       sec.appendChild(ul);
       const form = document.createElement("form");
       form.className = "tb-add";
@@ -1559,7 +1571,7 @@
     if (!list.length) return;
     const box = document.createElement(host.tagName === "UL" ? "li" : "div");
     box.className = "tbundles";
-    list.forEach((b) => box.appendChild(bundleBlock(b, showProject)));
+    [...list].sort((a, c) => bundleNext(a).localeCompare(bundleNext(c)) || (a.created || "").localeCompare(c.created || "")).forEach((b) => box.appendChild(bundleBlock(b, showProject)));
     host.prepend(box);
   }
   function group(title, items, showProject, cls = "") {
@@ -1674,7 +1686,6 @@
     ];
   }
   // grouping by project: each main project, then its sub-projects (↳), then "프로젝트 없음" · [key, titleHTML, items]
-  let tdBy = store("tdBy") === "proj" ? "proj" : "due";
   let mcBy = store("mcBy") === "proj" ? "proj" : "date";
   function projGroups(list, pidOf) {
     const out = [];
@@ -1737,10 +1748,20 @@
       renderProjectsPage(); renderSide();
     } });
     t.appendChild(f);
+    const copts = [{ value: "*", label: "전체", short: "전체 태그" }, { value: "", label: "태그 없음", short: "태그 없음" }, ...cats().filter((c) => !c.deleted).map((c) => ({ value: c.id, label: c.name, color: c.color }))];
+    const cf = dropdown({ value: itCatOk() ? itCat : "*", options: copts, cls: "small it-filter it-cat" + (itCatOk() && itCat !== "*" ? " on" : ""), title: "태그로 거르기", onChange: (v) => {
+      itCat = v; store("itCat", v);
+      renderProjectsPage();
+    } });
+    t.appendChild(cf);
   }
   const mslot = (cls, el) => { const s = document.createElement("div"); s.className = "mslot " + cls; s.appendChild(el); return s; };
   // 할 일 화면's project filter: "*" every project · "" no project · an id = that project and its sub-projects
   let itProj = store("itProj") ?? "*";
+  // 할 일 화면's tag filter: "*" every tag · "" no tag · an id = that tag only
+  let itCat = store("itCat") ?? "*";
+  const itCatOk = () => itCat === "*" || itCat === "" || !!(catById(itCat) && !catById(itCat).deleted);
+  const itCatHas = (t) => itCat === "*" || !itCatOk() || (itCat === "" ? !(t.category && catById(t.category) && !catById(t.category).deleted) : t.category === itCat);
   const itProjOk = () => itProj === "*" || itProj === "" || !!projById(itProj);
   function itProjHas(pid) {
     if (itProj === "*" || !itProjOk()) return true;
@@ -1760,31 +1781,19 @@
     {
       const card = document.createElement("section");
       card.className = "card it-card";
-      const mine = local.todos.filter((t) => (all || isGeneral(t)) && (!pjDay || t.due === pjDay) && (!all || itProjHas(t.projectId)));
+      const mine = local.todos.filter((t) => (all || isGeneral(t)) && (!pjDay || t.due === pjDay) && (!all || itProjHas(t.projectId)) && itCatHas(t));
       const openAll = mine.filter((t) => !t.done), open = openAll.filter((t) => !inBundle(t)).sort(byDue), done = mine.filter((t) => t.done && !inBundle(t));
-      const myBundles = bundles().filter((b) => !b.deleted && (all || !bundlePid(b)) && (!all || itProjHas(bundlePid(b))) && (!pjDay || bundleItems(b).some((t) => t.due === pjDay)));
+      const myBundles = bundles().filter((b) => !b.deleted && (all || !bundlePid(b)) && (!all || itProjHas(bundlePid(b))) && (!pjDay || bundleItems(b).some((t) => t.due === pjDay)) && (itCat === "*" || bundleItems(b).some(itCatHas)));
       card.innerHTML = `<div class="card-title">📋 할 일<span class="muted pc-note">${all ? "모든 프로젝트 포함" : "프로젝트 없는 할 일"} · 남은 ${openAll.length}개</span></div>`;
       card.querySelector(".card-title").appendChild(bundleBtn(null));
-      const by = seg([["due", "마감일"], ["proj", "프로젝트"]], tdBy, (k) => {
-        if (k === tdBy) return;
-        tdBy = k; store("tdBy", k);
-        if (k === "proj" && itScope !== "all") { itScope = "all"; store("itScope", "all"); }
-        renderProjectsPage();
-      }, "남은 할 일 묶는 방법");
-      by.classList.add("td-by");
-      card.querySelector(".card-title").appendChild(by);
       const af = addForm(all ? undefined : null);
       af.querySelector(".ta-input").placeholder = all ? "할 일 추가하고 Enter" : "프로젝트 없는 할 일 추가하고 Enter";
       card.appendChild(af);
       const wrap = document.createElement("div");
       wrap.className = "tgroups scroll-list";
-      if (tdBy === "proj") projGroups(open, (t) => t.projectId).forEach(([key, title, items]) => {
-        const g = group(title, items.sort(byDue), true, "pj-grp");
-        foldable(g, key);
-        wrap.appendChild(g);
-      });
-      else dueGroups(open).forEach(([title, items, cls]) => { if (items.length) wrap.appendChild(group(title, items, true, cls)); });
-      bundleArea(wrap, myBundles, all);
+      dueGroups(open).forEach(([title, items, cls]) => { if (items.length) wrap.appendChild(group(title, items, true, cls)); });
+      tbShow = itCatHas; // bundles list only the to-dos of the picked tag
+      try { bundleArea(wrap, myBundles, all); } finally { tbShow = null; }
       if (!open.length && !myBundles.length) wrap.innerHTML = '<div class="inbox-empty">프로젝트에 넣기 애매한 일은 여기에 적어 두세요. 나중에 할 일 줄의 ‘프로젝트로’ 버튼으로 프로젝트에 옮길 수 있어요.</div>';
       card.appendChild(wrap);
       fadeScroll(wrap);
@@ -5233,6 +5242,25 @@
     };
     if (typeof calendar !== "undefined" && calendar) calendar.refetchEvents();
     toast(from === "todo" ? "기록으로 바꿨어요" : "할 일로 바꿨어요", false, { label: "되돌리기", fn: back });
+  }
+  // a small menu under a button: [{ label, fn }]
+  function rowMenu(anchor, items) {
+    document.querySelectorAll(".row-menu").forEach((m) => m.remove());
+    const m = document.createElement("div");
+    m.className = "row-menu";
+    items.forEach((it) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = it.label;
+      b.onclick = (e) => { e.stopPropagation(); m.remove(); it.fn(); };
+      m.appendChild(b);
+    });
+    document.body.appendChild(m);
+    const r = anchor.getBoundingClientRect(), h = m.offsetHeight;
+    m.style.top = (r.bottom + 4 + h > innerHeight - 8 ? r.top - 4 - h : r.bottom + 4) + "px";
+    m.style.right = Math.max(8, innerWidth - r.right) + "px";
+    const off = (e) => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener("pointerdown", off, true); document.removeEventListener("keydown", esc, true); } };
+    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); off({ target: document.body }); } };
+    setTimeout(() => { document.addEventListener("pointerdown", off, true); document.addEventListener("keydown", esc, true); });
   }
   function swapBtn(from, x) {
     const b = document.createElement("button");
