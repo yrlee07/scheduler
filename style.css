@@ -4433,3 +4433,48 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
   #page-journal .jm-seg.segmented > button.active { background: var(--accent-soft) !important; color: var(--accent) !important; font-weight: 800 !important; }
   #page-journal .jm-head { margin-top: 14px !important; padding-top: 14px !important; border-top: 1px solid var(--line) !important; }
 }
+/* PC project page: scroll the page instead of squeezing 할 일 · 기록 into what is left of the window */
+@media (min-width: 761px) {
+  #projMain.pj-sheet:has(.pd-body) { flex: 0 0 auto !important; height: auto !important; overflow: visible !important; }
+  #page-projects .pj-strip { flex-shrink: 0 !important; }
+  #page-projects .pd-body, #page-projects .pd-grid { height: auto !important; min-height: 0 !important; flex: none !important; }
+  #page-projects .pd-grid { grid-template-rows: auto !important; align-items: start !important; }
+  #page-projects .pd-col { height: auto !important; overflow: visible !important; }
+  #page-projects .pd-col > .card.pd-todo { flex: none !important; }
+  #page-projects .pd-col > .card.pd-todo > .todos.open-list { flex: none !important; max-height: 440px; height: auto !important; overflow-y: auto; }
+  #page-projects .pd-col > .card.log-card { flex: none !important; height: auto !important; }
+  #page-projects .pd-cal { flex: none !important; height: 560px !important; }
+  /* project calendar: plain arrows like the other tabs (no 오늘 button) */
+  #page-projects .pd-cal .fc-today-button { display: none !important; }
+  #page-projects .pd-cal .fc-prev-button, #page-projects .pd-cal .fc-next-button { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--text-2) !important; padding: 2px 8px !important; }
+  #page-projects .pd-cal .fc-toolbar-title { font-size: 16px !important; font-weight: 800 !important; margin: 0 4px !important; }
+}
+/* PC project page: same side margins as the tab bars, spacing instead of lines */
+@media (min-width: 761px) {
+  #projMain.pj-sheet:has(.pd-body) { padding-left: 0 !important; padding-right: 0 !important; }
+  #page-projects .pd-grid { margin-left: 0 !important; margin-right: 0 !important; width: auto !important; }
+  #page-projects .pd-col { margin: 0 !important; }
+  #page-projects .pd-grid > .pd-col { gap: 18px !important; }
+  #page-projects .pd-grid > .pd-col:not(.cal-col) { padding: 0 9px 0 0 !important; }
+  #page-projects .pd-grid > .pd-col.cal-col { padding: 0 0 0 9px !important; }
+  #page-projects .pd-grid > .pd-col > .card + .card { margin-top: 0 !important; }
+  #page-projects .pd-grid .card { background: var(--panel) !important; }
+  #page-projects .pj-strip { border-bottom: 0 !important; padding-bottom: 4px !important; }
+  #page-projects .pd-tip { border: 0 !important; box-shadow: none !important; background: none !important; padding: 0 !important; font-weight: 700 !important; color: var(--text-3) !important; }
+  #page-projects .ms-strip { border: 0 !important; background: none !important; padding: 0 4px !important; min-height: 0 !important; }
+  #page-projects .tbundle { border: 0 !important; }
+  #page-projects .tbundle .tb-items, #page-projects .tbundle .tb-add { border-left: 0 !important; }
+  #page-projects .pd-mode { border: 0 !important; background: var(--accent-soft) !important; color: var(--accent) !important; }
+  /* calendar: no outer frame, no boxes around weekday names, faint day lines */
+  #page-projects .pd-cal .fc-scrollgrid { border: 0 !important; }
+  #page-projects .pd-cal th, #page-projects .pd-cal .fc-col-header-cell { border: 0 !important; background: none !important; }
+  #page-projects .pd-cal td.fc-day { border-color: color-mix(in srgb, var(--line) 60%, transparent) !important; }
+  #page-projects .pd-cal .fc-scrollgrid > tbody > tr > td, #page-projects .pd-cal .fc-scrollgrid > thead > tr > th { border: 0 !important; }
+}
+/* PC project page: the 일정 card runs as tall as 할 일 + 기록, so both columns end on the same line */
+@media (min-width: 761px) {
+  #page-projects .pd-grid { align-items: stretch !important; }
+  #page-projects .pd-grid > .pd-col.cal-col { display: flex !important; flex-direction: column !important; }
+  #page-projects .pd-grid > .pd-col.cal-col > .card { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; min-height: 0 !important; }
+  #page-projects .pd-cal { flex: 1 1 auto !important; height: auto !important; min-height: 520px !important; }
+}
