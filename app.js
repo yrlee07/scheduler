@@ -1730,6 +1730,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
     const onList = calendar && calendar.view.type === "phoneList";
     document.querySelectorAll("#calLayers button").forEach((b) => {
       const memo = b.id === "calMemoBtn";
+      if (memo && !onList) return; // phone: no 메모 모아보기 panel under the calendar (the 메모 tab has it)
       const row = document.createElement("button");
       row.type = "button"; row.className = "ph-show-row";
       row.style.setProperty("--i", String(body.querySelectorAll(".ph-show-row").length));

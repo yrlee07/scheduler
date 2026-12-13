@@ -4478,3 +4478,7 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
   #page-projects .pd-grid > .pd-col.cal-col > .card { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; min-height: 0 !important; }
   #page-projects .pd-cal { flex: 1 1 auto !important; height: auto !important; min-height: 520px !important; }
 }
+/* phone: no 메모 모아보기 panel under the calendar (the 메모 tab has it) */
+@media (max-width: 760px) {
+  html body #page-calendar .cal-memo { display: none !important; }
+}

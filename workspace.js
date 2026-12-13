@@ -2038,6 +2038,7 @@
     if (item) openMemoTab({ open: { kind, item, date: kind === "todo" ? todoMemoDay(item) : item.date || "" } });
   };
   function setCalMemo(on) {
+    if (on && matchMedia("(max-width: 760px)").matches) on = false; // phone: the 메모 tab instead
     if (on === calMemoOn) return;
     calMemoOn = on;
     const wrap = document.querySelector("#page-calendar .calendar-wrap");
@@ -3925,14 +3926,14 @@
       <div class="sm-recent"><div class="sm-title">최근 내역${cc ? ` · ${esc(cc.name)}` : ""}</div><ul></ul></div>`;
     const bx = box.querySelector(".sm-budget");
     if (budget) {
-      // the budget is for every payment method; the picked one is shown as its share of the bar
-      const allOut = sumOf(all);
-      const pct = Math.round((allOut / budget) * 100), rest = budget - allOut;
+      // a payment method picked in the month calendar: the budget is measured against its spending only
+      const used = cc ? out : sumOf(all);
+      const pct = Math.round((used / budget) * 100), rest = budget - used;
       const cls = pct >= 100 ? "over" : pct >= 80 ? "warn" : "";
       const note = rest < 0 ? `예산을 ${won(-rest)} 넘었어요`
         : daysLeft ? `남은 ${daysLeft}일 동안 하루 ${won(Math.floor(rest / daysLeft))}까지 쓸 수 있어요` : `예산보다 ${won(rest)} 덜 썼어요`;
-      bx.innerHTML = `<div class="sm-bhead"><span>예산 ${won(budget)} 중 ${won(allOut)} 사용${cc ? ` · ${esc(cc.name)} ${won(out)}` : ""}</span><b class="${cls}">${pct}%</b></div>
-        <div class="sm-bar ${cls}"><i style="width:${Math.min(100, pct)}%"></i>${cc ? `<s style="width:${Math.min(100, (out / budget) * 100).toFixed(1)}%;--c:${cc.color}"></s>` : ""}</div>
+      bx.innerHTML = `<div class="sm-bhead"><span>예산 ${won(budget)} 중 ${cc ? `${esc(cc.name)} ` : ""}${won(used)} 사용</span><b class="${cls}">${pct}%</b></div>
+        <div class="sm-bar ${cls}"><i style="width:${Math.min(100, pct)}%${cc ? `;background:${cc.color}` : ""}"></i></div>
         <div class="sm-note"><span>${note}</span><button type="button" class="link-btn sm-edit">예산 바꾸기</button></div>`;
       bx.querySelector(".sm-edit").onclick = () => openSettings("budget");
     } else {
