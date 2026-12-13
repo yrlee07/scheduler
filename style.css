@@ -4158,3 +4158,75 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #calMemo:empty { display: none !important; }
   #calMemo:not(:empty) { margin-top: 12px; }
 }
+/* PC: the same look as the phone (borderless fields on a light fill, choice rows with the picked one in the main colour,
+   plain underlined project tabs, one light project card, thin-line diary sections, coloured routine bar, one-grid month view).
+   Only looks change here; nothing that exists only on the PC is hidden. */
+@media (min-width: 761px) {
+  /* settings */
+  #settingsOverlay .set-body .segmented { border: 0 !important; box-shadow: none !important; background: var(--panel-2) !important; padding: 3px; gap: 2px; border-radius: 12px; }
+  #settingsOverlay .set-body .segmented > .slide-thumb { display: none !important; }
+  #settingsOverlay .set-body .segmented > button { border-radius: 9px; }
+  #settingsOverlay .set-body .segmented > button.active { background: var(--accent) !important; color: #fff !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 30%, transparent); }
+  #settingsOverlay .set-body .input { border: 1.5px solid transparent !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 10px !important; }
+  #settingsOverlay .set-body .input:focus { border-color: var(--accent) !important; background: var(--panel) !important; }
+  #settingsOverlay .set-body .input::placeholder { color: color-mix(in srgb, var(--text-3) 60%, transparent); }
+  #settingsOverlay .set-body .dd { border-color: transparent !important; background: var(--panel-2) !important; box-shadow: none !important; }
+  #settingsOverlay .set-body .cat-color { width: 26px !important; height: 26px !important; min-width: 26px; border-radius: 50% !important; border: 0 !important; margin: 0 4px; flex: none; justify-self: center; }
+  #settingsOverlay .set-body .cat-del { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 0 !important; display: inline-grid; place-items: center; border-radius: 10px; }
+  #settingsOverlay .set-body .cat-del::before { content: "✕"; font-size: 15px; color: var(--text-3); }
+  #settingsOverlay .set-body .cat-del:hover { background: var(--panel-2) !important; }
+  #settingsOverlay .set-body .cat-del:hover::before { color: #e5484d; }
+  #settingsOverlay .set2 .cat-list li:has(.del-confirm) { grid-template-columns: 34px minmax(0, 1fr) 84px 72px !important; }
+  #settingsOverlay .set2 .cat-list.has-extra li:has(.del-confirm) .cat-extra { display: revert !important; }
+  #settingsOverlay .set2 .cat-list:not(.has-extra) li:has(.del-confirm) .cat-name { grid-column: 2 / 4 !important; }
+  #settingsOverlay .set2 .cat-list .del-confirm { grid-column: 4; width: 72px; justify-self: stretch; }
+  #settingsOverlay .set2 .cat-list .del-confirm .dc-no { display: none; }
+  #settingsOverlay .set2 .cat-list .del-confirm .dc-yes { width: 100%; height: 34px; padding: 0; border-radius: 10px; font-size: 13px; }
+  #settingsOverlay .set-body .btn-primary.small { border-radius: 10px; box-shadow: none; }
+  #settingsOverlay .set-body .btn-danger.small { border: 0 !important; box-shadow: none !important; border-radius: 10px; }
+  #settingsOverlay .set-body .btn-ghost.small:not(.cat-del) { border: 0 !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 10px; }
+  /* project page: underlined project names, the project header as one light card */
+  .pj-tabs { gap: 20px !important; padding: 0 6px !important; margin: 0 0 12px !important; border: 0 !important; border-bottom: 1px solid var(--line-soft) !important; }
+  .pj-tab { border: 0 !important; border-radius: 0 !important; padding: 10px 0 9px !important; background: none !important; box-shadow: none !important; font-size: 13.5px !important; color: var(--text-3) !important; border-bottom: 2.5px solid transparent !important; }
+  .pj-tab:hover { color: var(--text-2) !important; }
+  .pj-tab.on { color: var(--text) !important; font-weight: 800 !important; border-bottom-color: var(--c) !important; border-top: 0 !important; }
+  .pj-tab.on::after, .pj-tab::before { display: none !important; }
+  .pj-sheet { border: 0 !important; box-shadow: none !important; background: none !important; }
+  .pj-sheet::before { display: none !important; }
+  .pd-head { background: var(--panel) !important; border: 0 !important; border-radius: 16px !important; box-shadow: 0 1px 4px rgba(0,0,0,.05) !important; }
+  .pd-head .dd { border: 0 !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 8px !important; }
+  .pd-right .due-chip { border: 0 !important; background: var(--panel-2) !important; box-shadow: none !important; }
+  .pd-head .pd-del { background: none !important; color: var(--text-3) !important; font-weight: 500 !important; border: 0 !important; }
+  .pd-head .pd-del:hover { color: #e5484d !important; }
+  .pd-body .card { border: 0 !important; box-shadow: 0 1px 4px rgba(0,0,0,.05) !important; border-radius: 16px !important; }
+  .pj-strip .sub-card { box-shadow: none !important; height: auto !important; min-height: 92px; }
+  .pj-strip .sub-card > * { flex-shrink: 0; }
+  .pd-head { padding: 14px 18px !important; margin-bottom: 12px !important; }
+  /* 루틴 달성률: the bar's colour (red < 30 ≤ yellow < 70 ≤ blue) */
+  #jRoutine .rt-prog i { transition: width .3s ease; }
+  #jRoutine .rt-prog.lv-lo i { background: #e5484d; }
+  #jRoutine .rt-prog.lv-mid i { background: #f5b94a; }
+  #jRoutine .rt-prog.lv-hi i { background: var(--accent); }
+  /* 루틴 add line: no outer box, fields and choices without borders */
+  #jRoutine form.rt-add { border: 0 !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 12px !important; }
+  #jRoutine form.rt-add .input { border: 1.5px solid transparent !important; background: var(--panel) !important; box-shadow: none !important; border-radius: 10px !important; }
+  #jRoutine form.rt-add .input:focus { border-color: var(--accent) !important; }
+  #jRoutine form.rt-add .segmented { border: 0 !important; box-shadow: none !important; background: var(--panel) !important; }
+  #jRoutine form.rt-add .btn-primary { box-shadow: none !important; border-radius: 10px !important; }
+  /* 일기: small grey titles with an icon, fields without borders (light fill, blue on focus) */
+  #jInput .jsec-t { font-size: 12.5px !important; color: var(--text-3) !important; font-weight: 700 !important; }
+  #jInput .jsec[data-sec="sleep"] .jsec-t::before { content: "😴 "; }
+  #jInput .jsec[data-sec="song"] .jsec-t::before { content: "🎵 "; }
+  #jInput .jsec[data-sec="line"] .jsec-t::before { content: "💬 "; }
+  #jInput .jsec[data-sec="free"] .jsec-t::before { content: "✏️ "; }
+  #jInput .input { border: 1.5px solid transparent !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 10px !important; }
+  #jInput .input:focus { border-color: var(--accent) !important; background: var(--panel) !important; }
+  #jInput .input::placeholder { color: color-mix(in srgb, var(--text-3) 60%, transparent); }
+  /* 한 달 모아보기: one grid with thin lines between days */
+  .j-monthview .jmv-grid { gap: 1px !important; background: var(--line-soft); border: 1px solid var(--line-soft); border-radius: 10px; overflow: hidden; }
+  .j-monthview .jmv-dow { background: var(--panel); }
+  .j-monthview .jmv-d { border: 0 !important; border-radius: 0 !important; background: color-mix(in srgb, var(--mc, transparent) 10%, var(--panel)) !important; }
+  .j-monthview .jmv-d.out { background: var(--panel) !important; }
+  .j-monthview .jmv-d.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .j-monthview .jmv-d.today .jmv-n { color: var(--accent); }
+}
