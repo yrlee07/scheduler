@@ -1788,6 +1788,7 @@ document.addEventListener("DOMContentLoaded", buildFlipClock);
       const ttl = Object.assign(document.createElement("b"), { className: "ph-title tap", textContent: $p("jTitle").textContent, title: "오늘로" });
       ttl.onclick = () => $p("jToday") && $p("jToday").click();
       mid.append(navBtn("‹", () => $p("jPrev").click()), ttl, navBtn("›", () => $p("jNext").click()));
+      if ($p("jToday")) { const tb = pill("오늘", () => $p("jToday").click()); tb.classList.add("ph-today"); bar.appendChild(tb); } // next to the ☰ menu
       bar.appendChild(mid);
       if ($p("jMonthBtn") && document.querySelector("#jMode .active[data-m=diary]")) bar.appendChild(pill("📅", () => $p("jMonthBtn").click()));
     } else if (t === "projects") {

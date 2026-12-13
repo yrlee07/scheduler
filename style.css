@@ -4482,3 +4482,7 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
 @media (max-width: 760px) {
   html body #page-calendar .cal-memo { display: none !important; }
 }
+/* phone: no project calendar in the 할 일 tab (the 캘린더 tab has every date) */
+@media (max-width: 760px) {
+  html body #page-projects .pd-grid > .pd-col.cal-col { display: none !important; }
+}
