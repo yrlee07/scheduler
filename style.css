@@ -4380,3 +4380,56 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
 @media (max-width: 760px) { #page-projects li.todo > .tedit { display: none !important; } }
 /* a to-do with a set time: a small clock after the date */
 .due-chip .dc-clock { font-style: normal; font-size: 9px; margin-right: 3px; opacity: .75; }
+/* phone row: when the project line shows, the tag sits in the middle like the checkbox */
+@media (max-width: 760px) {
+  html body #page-projects ul li.todo.todo:has(> .tchip-slot .chip) > .cat-pick { grid-row: 1 / span 2 !important; align-self: center !important; }
+}
+/* phone: 할 일 · 프로젝트 · 대시보드 — plain text, the picked tab gets a soft blue pill */
+@media (max-width: 760px) {
+  html body #page-projects .pj-bar #pjMode { background: none !important; gap: 6px !important; height: 38px !important; }
+  html body #page-projects .pj-bar #pjMode > .slide-thumb { display: none !important; }
+  html body #page-projects .pj-bar #pjMode > button { flex: 0 0 auto !important; padding: 0 14px !important; border-radius: 99px !important; height: 34px !important; color: var(--text-3) !important; background: none !important; }
+  html body #page-projects .pj-bar #pjMode > button::before, html body #page-projects .pj-bar #pjMode > button::after { display: none !important; }
+  html body #page-projects .pj-bar #pjMode > button.active { background: var(--accent-soft) !important; color: var(--accent) !important; font-weight: 800 !important; }
+}
+/* 메모 모아보기: kind filter as plain words, the picked one on a soft blue pill (same look as the phone tab switch) */
+html body .mc-bar .mc-kinds.segmented { background: none !important; border: 0 !important; box-shadow: none !important; gap: 4px !important; padding: 0 !important; height: auto !important; }
+html body .mc-bar .mc-kinds.segmented > .slide-thumb { display: none !important; }
+html body .mc-bar .mc-kinds.segmented > button { flex: 0 0 auto !important; height: 30px !important; padding: 0 12px !important; border: 0 !important; border-radius: 99px !important; background: none !important; box-shadow: none !important; color: var(--text-3) !important; font-weight: 600 !important; }
+html body .mc-bar .mc-kinds.segmented > button::before, html body .mc-bar .mc-kinds.segmented > button::after { display: none !important; }
+html body .mc-bar .mc-kinds.segmented > button.active { background: var(--accent-soft) !important; color: var(--accent) !important; font-weight: 800 !important; }
+html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !important; }
+/* 가계부: no rows today → no divider line under the add button */
+.j-spend .js-entry:has(+ .js-list[style*="none"]) { border-bottom: 0 !important; padding-bottom: 0 !important; }
+/* 가계부 (phone): one title level, one label level, no card inside a card */
+@media (max-width: 760px) {
+  /* level 1: card titles and their key number */
+  #page-journal .js-head .panel-title, #page-journal .jmc-title, #page-journal .trend-head > span, #page-journal .jm-head .panel-title { font-size: 15px !important; font-weight: 800 !important; color: var(--text) !important; letter-spacing: -.2px; }
+  #page-journal .js-head .js-total, #page-journal .trend-head > b { font-size: 15px !important; font-weight: 800 !important; }
+  #page-journal .trend-head > b { color: var(--text) !important; }
+  #jSummary::before { content: "이번 달"; display: block; font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 4px; letter-spacing: -.2px; }
+  /* level 2: labels */
+  #page-journal .sm-stat > span, #page-journal .sm-bhead span, #page-journal .trend-legend, #page-journal .jm-sub, #page-journal .jmc-key, #page-journal .sm-title { font-size: 12.5px !important; font-weight: 600 !important; color: var(--text-3) !important; }
+  #page-journal .sm-title { margin-top: 6px; }
+  /* summary: plain rows */
+  #page-journal .sm-stat { padding: 6px 0 !important; background: none !important; border-radius: 0 !important; }
+  #page-journal .sm-stat > b { font-size: 15px !important; font-weight: 800 !important; }
+  #page-journal .sm-stat.out > b, #page-journal .sm-stat.left > b { color: var(--text) !important; }
+  /* no card inside a card */
+  #page-journal #jMoney { border: 0 !important; padding: 0 !important; background: none !important; box-shadow: none !important; }
+  #page-journal .trend { border: 0 !important; }
+  /* today's rows: amount · title on top, category · payment under them (nothing cut off) */
+  #page-journal .js-list li.js-row { grid-template-columns: 40px 84px minmax(0, 1fr) 26px !important; row-gap: 4px !important; }
+  #page-journal .js-list li.js-row > .js-badge { grid-column: 1; grid-row: 1; }
+  #page-journal .js-list li.js-row > .js-amtw { grid-column: 2; grid-row: 1; width: auto !important; min-width: 0; }
+  #page-journal .js-list li.js-row > .js-title { grid-column: 3; grid-row: 1; width: auto !important; min-width: 0; }
+  #page-journal .js-list li.js-row > .js-x-slot { grid-column: 4; grid-row: 1; }
+  #page-journal .js-list li.js-row > .js-cat { grid-column: 2; grid-row: 2; justify-self: start; }
+  #page-journal .js-list li.js-row > .js-card { grid-column: 3; grid-row: 2; justify-self: start; }
+  /* 분류별 · 결제 수단별: same soft pill as the other switches */
+  #page-journal .jm-seg.segmented { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 2px !important; }
+  #page-journal .jm-seg.segmented > .slide-thumb { display: none !important; }
+  #page-journal .jm-seg.segmented > button { height: 28px !important; padding: 0 10px !important; border: 0 !important; border-radius: 99px !important; background: none !important; box-shadow: none !important; color: var(--text-3) !important; font-weight: 600 !important; }
+  #page-journal .jm-seg.segmented > button.active { background: var(--accent-soft) !important; color: var(--accent) !important; font-weight: 800 !important; }
+  #page-journal .jm-head { margin-top: 14px !important; padding-top: 14px !important; border-top: 1px solid var(--line) !important; }
+}

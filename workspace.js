@@ -1660,7 +1660,7 @@
     if (!detail) $("projMain").innerHTML = "";
     if (pjView === "dash") return renderDashView();
     if (pjView === "items") return renderItemsView();
-    if (!detail) { layoutTools(); return pjLayout === "tl" ? renderTimeline() : renderProjGrid(); }
+    if (!detail) { layoutTools(); return pjLayout === "tl" && !matchMedia("(max-width: 760px)").matches ? renderTimeline() : renderProjGrid(); }
     renderIndexTabs();
     const p = projById(selProject);
     $("projMain").style.setProperty("--c", rootOf(p).color);
@@ -1782,7 +1782,9 @@
       const card = document.createElement("section");
       card.className = "card it-card";
       const mine = local.todos.filter((t) => (all || isGeneral(t)) && (!pjDay || t.due === pjDay) && (!all || itProjHas(t.projectId)) && itCatHas(t));
-      const openAll = mine.filter((t) => !t.done), open = openAll.filter((t) => !inBundle(t)).sort(byDue), done = mine.filter((t) => t.done && !inBundle(t));
+      // finished in the last 2 days: stays where it was (struck through), so a wrong tick is easy to undo; older ones go down to 완료한 할 일
+      const recentDay = ymd(addDays(new Date(), -2)), recent = (t) => t.done && (t.doneAt || "") >= recentDay;
+      const openAll = mine.filter((t) => !t.done), open = mine.filter((t) => !inBundle(t) && (!t.done || recent(t))).sort(byDue), done = mine.filter((t) => t.done && !inBundle(t) && !recent(t));
       const myBundles = bundles().filter((b) => !b.deleted && (all || !bundlePid(b)) && (!all || itProjHas(bundlePid(b))) && (!pjDay || bundleItems(b).some((t) => t.due === pjDay)) && (itCat === "*" || bundleItems(b).some(itCatHas)));
       card.innerHTML = `<div class="card-title">📋 할 일<span class="muted pc-note">${all ? "모든 프로젝트 포함" : "프로젝트 없는 할 일"} · 남은 ${openAll.length}개</span></div>`;
       card.querySelector(".card-title").appendChild(bundleBtn(null));
@@ -1791,7 +1793,12 @@
       card.appendChild(af);
       const wrap = document.createElement("div");
       wrap.className = "tgroups scroll-list";
-      dueGroups(open).forEach(([title, items, cls]) => { if (items.length) wrap.appendChild(group(title, items, true, cls)); });
+      dueGroups(open).forEach(([title, items, cls]) => {
+        if (!items.length) return;
+        // only just-finished to-dos with a past date: not a warning, just 지난 날짜
+        if (cls === "over" && items.every((t) => t.done)) { title = "지난 날짜"; cls = ""; }
+        wrap.appendChild(group(title, items, true, cls));
+      });
       tbShow = itCatHas; // bundles list only the to-dos of the picked tag
       try { bundleArea(wrap, myBundles, all); } finally { tbShow = null; }
       if (!open.length && !myBundles.length) wrap.innerHTML = '<div class="inbox-empty">프로젝트에 넣기 애매한 일은 여기에 적어 두세요. 나중에 할 일 줄의 ‘프로젝트로’ 버튼으로 프로젝트에 옮길 수 있어요.</div>';
@@ -1817,16 +1824,12 @@
     card.innerHTML = '<div class="mc-bar"><input class="input mc-q" placeholder="🔍 제목·메모 검색" maxlength="60"></div><ul class="mc-items scroll-list"></ul>';
     if (opt.head) card.insertBefore(opt.head, card.firstChild);
     const bar = card.querySelector(".mc-bar");
-    // phone: short labels so 날짜·프로젝트 and the kinds share one row
-    const phoneNarrow = window.matchMedia && matchMedia("(max-width: 760px)").matches;
-    bar.appendChild(seg(phoneNarrow ? opt.kinds.map(([k, l, ...r]) => [k, String(l).replace(/ 메모$/, ""), ...r]) : opt.kinds, opt.kind, opt.setKind));
-    // inside one project the memos are always by date (no grouping toggle)
-    const byOf = () => (opt.sub ? "date" : mcBy);
-    if (!opt.sub) {
-      const by = seg([["date", "날짜"], ["proj", "프로젝트"]], mcBy, (k) => { if (k === mcBy) return; mcBy = k; store("mcBy", k); rerender(); }, "메모 묶는 방법");
-      by.classList.add("mc-by");
-      bar.appendChild(by);
-    }
+    // short labels (할 일 · 기록 · 프로젝트) so the search box keeps its room
+    const kinds = seg(opt.kinds.map(([k, l, ...r]) => [k, String(l).replace(/ 메모$/, ""), ...r]), opt.kind, opt.setKind);
+    kinds.classList.add("mc-kinds");
+    bar.appendChild(kinds);
+    // memos are always listed in time order (each one shows its project chip)
+    const byOf = () => "date";
     const q = card.querySelector(".mc-q");
     q.value = memoQuery;
     q.oninput = () => {
@@ -2239,6 +2242,7 @@
     return [new Date(y, 0, 1), new Date(y + 1, 0, 1)];
   }
   function layoutTools() {
+    if (matchMedia("(max-width: 760px)").matches) return; // phone: cards only (a year of months is too cramped)
     const t = $("pjTools");
     t.appendChild(seg([["cards", "▦ 카드"], ["tl", "☰ 타임라인"]], pjLayout, (k) => {
       if (k === pjLayout) return;
@@ -3715,7 +3719,7 @@
     };
     // rows: [badge] amount title ……… [category] [payment] [✕ on hover]
     const ul = box.querySelector(".js-list");
-    if (!day.length) ul.innerHTML = '<li class="muted">아직 없어요. 한 줄로 적고 Enter를 누르면 바로 저장돼요.</li>';
+    ul.style.display = day.length ? "" : "none"; // nothing spent today: no empty line under the add button
     day.forEach((x) => {
       const inc = isIn(x);
       const li = document.createElement("li");
@@ -3744,12 +3748,22 @@
     fadeScroll(ul);
   }
   // cumulative spending by day of month: this month vs last month vs the average of past months
+  // the trend card follows the payment pick without redrawing the rest of 가계부
+  function redrawTrend() {
+    const host = document.querySelector("#page-journal .jm-trend");
+    if (!host) return;
+    const d = parseDay(jDate);
+    host.innerHTML = "";
+    host.appendChild(trendChart(d.getFullYear(), d.getMonth()));
+  }
   function trendChart(y, m) {
     const wrap = document.createElement("div");
     wrap.className = "trend";
     const key = (yy, mm) => `${yy}-${String(mm + 1).padStart(2, "0")}`;
     const dim = (yy, mm) => new Date(yy, mm + 1, 0).getDate();
-    const outs = local.expenses.filter((x) => !isIn(x));
+    // a payment method picked above the month calendar: its spending only (전체 = every method)
+    const tc = calCard && cardById(calCard);
+    const outs = local.expenses.filter((x) => !isIn(x) && (!tc || x.cardId === calCard));
     const cum = (yy, mm, upto) => {
       const k = key(yy, mm), per = new Array(32).fill(0);
       outs.forEach((x) => { if (x.date.startsWith(k)) per[Number(x.date.slice(8, 10))] += x.amount; });
@@ -3778,7 +3792,7 @@
     const ticks = [1, 10, 20, N].map((d) => `<text x="${X(d - 1)}" y="${H - 4}" text-anchor="${d === 1 ? "start" : d === N ? "end" : "middle"}">${d}일</text>`).join("");
     const grid = [0.5, 1].map((f) => `<line class="tg" x1="${L}" x2="${W - R}" y1="${Y(max * f)}" y2="${Y(max * f)}"/>`).join("");
     const last = cur.length ? `<circle class="t-dot" cx="${X(cur.length - 1)}" cy="${Y(cur[cur.length - 1])}" r="3.5"/>` : "";
-    wrap.innerHTML = `<div class="trend-head"><span>누적 지출 추세</span><b>${cur.length ? won(cur[cur.length - 1]) : ""}</b></div>
+    wrap.innerHTML = `<div class="trend-head"><span>누적 지출 추세${tc ? ` <em class="sm-card" style="--c:${tc.color}"><i></i>${esc(tc.name)}</em>` : ""}</span><b>${cur.length ? won(cur[cur.length - 1]) : ""}</b></div>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="trend-svg">
         ${grid}<line class="tg base" x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}"/>
         ${avg ? `<path class="l-avg" d="${path(avg)}"/>` : ""}
@@ -4736,7 +4750,7 @@
     }
     box.innerHTML = html + "</div>";
     box.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => setJDate(b.dataset.d)));
-    box.querySelectorAll(".jmc-chip").forEach((b) => (b.onclick = () => { calCard = b.dataset.c; store("calCard", calCard); renderMonthCal(); renderSummary(); }));
+    box.querySelectorAll(".jmc-chip").forEach((b) => (b.onclick = () => { calCard = b.dataset.c; store("calCard", calCard); renderMonthCal(); renderSummary(); redrawTrend(); }));
   }
   // calendar tab: app to-dos (with a due date) and project due dates
   function calendarItems(start, end) {
