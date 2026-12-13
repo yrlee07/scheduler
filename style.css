@@ -4115,18 +4115,33 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   .pd-head .dd .dd-caret { display: none !important; }
   .pd-right label, .pd-right > * { border: 0 !important; box-shadow: none !important; }
   .pd-head .pd-del { position: absolute !important; right: 14px; top: 16px; background: none !important; color: var(--text-3) !important; font-weight: 500 !important; padding: 0 !important; height: auto !important; }
-  /* 세부 row: chips at the bottom of the card */
-  .pd-head .pj-strip { display: flex !important; flex-wrap: wrap; gap: 6px; height: auto !important; margin: 12px 0 0 !important; padding: 12px 0 0 !important; border: 0 !important; border-top: 1px solid var(--line-soft) !important; overflow: visible !important; animation: none !important; }
-  .pd-head .pj-strip .strip-div { display: none !important; }
-  .pd-head .pj-strip .sub-card { width: auto !important; height: auto !important; min-height: 0 !important; padding: 5px 11px !important; border: 0 !important; border-radius: 999px !important; background: var(--panel-2) !important; box-shadow: none !important; gap: 0 !important; display: inline-flex !important; color: var(--text-2) !important; font-size: 12.5px !important; font-weight: 600 !important; animation: none !important; }
-  .pd-head .pj-strip .sub-card > :not(.sc-name):not(.sc-kicker) { display: none !important; }
-  .pd-head .pj-strip .sub-card .sc-name { font-size: 12.5px !important; font-weight: inherit !important; gap: 4px; }
-  .pd-head .pj-strip .sub-card .sc-no { font-size: 11px; opacity: .7; }
-  .pd-head .pj-strip .sub-card.overview.on .sc-name { display: none !important; }
-  .pd-head .pj-strip .sub-card.overview.on .sc-kicker { display: block !important; font-size: 12.5px !important; letter-spacing: 0 !important; color: inherit !important; text-transform: none !important; }
-  .pd-head .pj-strip .sub-card.overview.on .sc-kicker::after { content: ""; }
-  .pd-head .pj-strip .sub-card.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)) !important; color: var(--accent) !important; font-weight: 800 !important; }
-  .pd-head .pj-strip .sub-card.add { background: none !important; color: var(--text-3) !important; }
+  /* 세부: ⌂ main › [current ▾] line at the top of the card; the old card strip is not shown on the phone */
+  .pj-strip { display: none !important; }
+  .ph-subnav { position: relative; display: flex; align-items: center; gap: 6px; margin: 0 56px 10px 0; font-size: 13px; color: var(--text-3); font-weight: 600; min-width: 0; }
+  .ph-subnav button { border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ph-subnav .psn-home { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--panel-2); color: var(--c); font-size: 15px; }
+  .ph-subnav .psn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+  .ph-subnav .psn-sep { flex: none; opacity: .6; }
+  .ph-subnav .psn-pick, .ph-subnav .psn-add { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); color: var(--accent); font-weight: 800; }
+  .ph-subnav .psn-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ph-subnav .psn-pick b { font-size: 11px; opacity: .75; }
+  .ph-subnav .psn-pick i { font-style: normal; font-size: 10px; }
+  .ph-subnav .psn-add { background: none; color: var(--text-3); font-weight: 600; padding: 5px 4px; }
+  .pd-head:has(.psn-menu) { z-index: 40 !important; overflow: visible !important; }
+  .pd-body:has(.psn-menu), .pj-sheet:has(.psn-menu) { overflow: visible !important; z-index: 40; }
+  .psn-menu { position: absolute; top: calc(100% + 6px); z-index: 30; background: var(--panel); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.18); padding: 6px; min-width: 200px; max-width: calc(100vw - 60px); display: flex; flex-direction: column; }
+  .psn-menu .psn-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px !important; border-radius: 8px; font-size: 13.5px; color: var(--text) !important; font-weight: 500; text-align: left; }
+  .psn-menu .psn-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .psn-menu .psn-row b { width: 14px; flex: none; font-size: 11px; color: var(--text-3); text-align: center; }
+  .psn-menu .psn-row.on { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); color: var(--accent) !important; font-weight: 800; }
+  .psn-menu .psn-row.add { color: var(--text-3) !important; border-top: 1px solid var(--line-soft); border-radius: 0; margin-top: 4px; }
+  /* status · 소속 · 기간 as one plain line; 상위 is the ⌂ line now */
+  .pd-head .pd-parent, .pd-head .pd-status, .pd-head .pd-group { display: none !important; }
+  .pd-right { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 !important; row-gap: 4px !important; }
+  .pd-right > .pd-group::before { content: none; }
+  .pd-head .dd, .pd-right .due-chip, .pd-right .grp-inherit { background: none !important; border: 0 !important; padding: 0 !important; height: auto !important; font-size: 13px !important; color: var(--text-2) !important; box-shadow: none !important; }
+  .pd-right .dc-ico { display: none; }
+  .pd-right .pd-arrow { margin: 0 4px; color: var(--text-3); }
   .pd-phtabs { border: 0 !important; box-shadow: none !important; background: var(--panel-2) !important; }
   .card.pd-todo { border: 0 !important; box-shadow: 0 1px 4px rgba(0,0,0,.05) !important; border-radius: 16px !important; }
   /* 한 달 모아보기: one grid with thin lines between days (like 가계부), only date · emotion dots · sentence */

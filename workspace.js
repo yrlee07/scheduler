@@ -2511,6 +2511,57 @@
     [...strip.children].forEach((el, i) => el.style.setProperty("--i", i));
     return strip;
   }
+  function phoneSubNav(p) {
+    const parent = childrenOf(p.id).length || !parentOf(p) ? p : projById(parentOf(p));
+    const kids = childrenOf(parent.id).filter((k) => visibleProj(k) || k.id === p.id);
+    const nav = document.createElement("div");
+    nav.className = "ph-subnav";
+    const home = document.createElement("button");
+    home.type = "button"; home.className = "psn-home"; home.textContent = "⌂"; home.title = "메인 프로젝트";
+    home.style.setProperty("--c", parent.color);
+    home.onclick = () => { fold.delete(parent.id); openProject(parent.id); };
+    const name = document.createElement("button");
+    name.type = "button"; name.className = "psn-name"; name.textContent = parent.name;
+    name.onclick = home.onclick;
+    nav.append(home, name);
+    const sep = document.createElement("span"); sep.className = "psn-sep"; sep.textContent = "›";
+    if (!kids.length) {
+      const add = document.createElement("button");
+      add.type = "button"; add.className = "psn-add"; add.textContent = "＋ 세부";
+      add.onclick = () => newProjectFlow(parent.id);
+      nav.append(sep, add);
+      return nav;
+    }
+    const cur = kids.find((k) => k.id === p.id);
+    const pick = document.createElement("button");
+    pick.type = "button"; pick.className = "psn-pick";
+    pick.innerHTML = cur ? `<b>${cur.order || kids.indexOf(cur) + 1}</b><span></span><i>▾</i>` : `<span>전체</span><i>▾</i>`;
+    if (cur) pick.querySelector("span").textContent = cur.name;
+    nav.append(sep, pick);
+    pick.onclick = (e) => {
+      e.stopPropagation();
+      const open = nav.querySelector(".psn-menu");
+      if (open) { open.remove(); return; }
+      const menu = document.createElement("div");
+      menu.className = "psn-menu";
+      const row = (label, no, on, go, cls = "") => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "psn-row" + (on ? " on" : "") + cls;
+        b.innerHTML = `<b>${no}</b><span></span>`;
+        b.querySelector("span").textContent = label;
+        b.onclick = (ev) => { ev.stopPropagation(); menu.remove(); go(); };
+        menu.appendChild(b);
+      };
+      row(`전체 (${parent.name})`, "⌂", !cur, () => { fold.delete(parent.id); openProject(parent.id); });
+      kids.forEach((k, i) => row(k.name, k.order || i + 1, k.id === p.id, () => { fold.delete(parent.id); openProject(k.id); }));
+      row("세부 추가", "＋", false, () => newProjectFlow(parent.id), " add");
+      menu.style.left = pick.offsetLeft + "px";
+      nav.appendChild(menu);
+      const away = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("click", away, true); } };
+      setTimeout(() => document.addEventListener("click", away, true), 0);
+    };
+    return nav;
+  }
   function doneSection(done, showProject) {
     const box = document.createElement("div");
     if (!done.length) return box;
@@ -2686,8 +2737,8 @@
     head.style.setProperty("--pc", p.color);
     if (parentOf(p)) head.querySelector(".pd-color").remove(); // sub-projects follow the main colour; the number sits here instead
     body.appendChild(head);
-    // phone: the sub-project row lives inside the project card as small chips
-    if (matchMedia("(max-width: 760px)").matches) head.appendChild(strip);
+    // phone: one line at the top of the project card — ⌂ main › [current ▾]; the ▾ opens the list of 세부 projects
+    if (matchMedia("(max-width: 760px)").matches) head.prepend(phoneSubNav(p));
 
     const colors = document.createElement("div");
     colors.className = "pd-colors hidden";
@@ -2728,6 +2779,7 @@
       // refresh every place that shows the name, without rebuilding this header
       stripPrev = stripRoot;
       const fresh = renderSubStrip(p); strip.replaceWith(fresh); strip = fresh;
+      const sn = head.querySelector(".ph-subnav"); if (sn) sn.replaceWith(phoneSubNav(p));
       renderIndexTabs(); renderSide(); renderProjectList();
       if (calendar) calendar.refetchEvents();
       if (projCal) projCal.refetchEvents();
