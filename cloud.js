@@ -211,12 +211,15 @@
     if ("location" in d) b.location = d.location || "";
     if ("project" in d) b.extendedProperties = { private: { [PROJECT_KEY]: (d.project || "").trim() } };
     const tz = d.timeZone || "Asia/Seoul";
-    if (d.allDay) { b.start = { date: d.start.slice(0, 10) }; b.end = { date: d.end.slice(0, 10) }; }
-    else { b.start = { dateTime: d.start, timeZone: tz }; b.end = { dateTime: d.end, timeZone: tz }; }
+    // an update merges start/end with what Google has: clear the other kind (종일 ⇄ 시간 일정 would be invalid)
+    if (d.allDay) { b.start = { date: d.start.slice(0, 10), dateTime: null, timeZone: null }; b.end = { date: d.end.slice(0, 10), dateTime: null, timeZone: null }; }
+    else { b.start = { dateTime: d.start, timeZone: tz, date: null }; b.end = { dateTime: d.end, timeZone: tz, date: null }; }
     b.colorId = d.colorId ? String(d.colorId) : null;
     if (d.recurrence) b.recurrence = [d.recurrence];
     return b;
   };
+  // a new event has nothing to clear: no null date / dateTime in its start and end
+  const noNulls = (b) => { for (const k of ["start", "end"]) if (b[k]) b[k] = Object.fromEntries(Object.entries(b[k]).filter(([, v]) => v != null)); return b; };
   async function listAll(cal, params) {
     const out = [];
     let page = null;
@@ -259,14 +262,14 @@
       const d0 = "date" in ms ? day(ms.date) : day(ms.dateTime);
       const shift = "date" in ms ? day(d.start) - day(orig) : 0;
       const first = new Date(d0.getTime() + shift), len = day(d.end) - day(d.start);
-      return { start: { date: isoDate(first) }, end: { date: isoDate(new Date(first.getTime() + len)) } };
+      return { start: { date: isoDate(first), dateTime: null, timeZone: null }, end: { date: isoDate(new Date(first.getTime() + len)), dateTime: null, timeZone: null } };
     }
     const s = new Date(d.start), e = new Date(d.end);
     let first;
     if ("dateTime" in ms) first = new Date(new Date(ms.dateTime).getTime() + (s - new Date(orig)));
     else { first = new Date(ms.date + "T00:00:00"); first.setHours(s.getHours(), s.getMinutes(), 0, 0); }
     const iso = (x) => (typeof isoLocal === "function" ? isoLocal(x) : x.toISOString());
-    return { start: { dateTime: iso(first), timeZone: tz }, end: { dateTime: iso(new Date(first.getTime() + (e - s))), timeZone: tz } };
+    return { start: { dateTime: iso(first), timeZone: tz, date: null }, end: { dateTime: iso(new Date(first.getTime() + (e - s))), timeZone: tz, date: null } };
   }
   async function updateOne(d) {
     const b = toGoogle(d); delete b.recurrence;
@@ -294,7 +297,7 @@
       return { events, removed };
     },
     async create_event(d) {
-      const b = toGoogle(d); if (b.colorId === null) delete b.colorId;
+      const b = noNulls(toGoogle(d)); if (b.colorId === null) delete b.colorId;
       return toUi(d.calendarId, await gapi(`/calendars/${enc(d.calendarId)}/events`, { method: "POST", body: JSON.stringify(b) }));
     },
     update_event: updateOne,
@@ -321,7 +324,7 @@
       const rules = await remainingRules(src, m, orig);
       await endBefore(src, m, orig);
       b.recurrence = rules; if (b.colorId === null) delete b.colorId;
-      return toUi(dst, await gapi(`/calendars/${enc(dst)}/events`, { method: "POST", body: JSON.stringify(b) }));
+      return toUi(dst, await gapi(`/calendars/${enc(dst)}/events`, { method: "POST", body: JSON.stringify(noNulls(b)) }));
     },
   };
 
