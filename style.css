@@ -1185,7 +1185,7 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 .fc .fc-col-header-cell-cushion { font-size: 15px; padding: 11px 4px; }
 .fc .fc-daygrid-day-number { font-size: 14.5px; }
 .fc .fc-timegrid-slot-label-cushion, .fc .fc-timegrid-axis-cushion { font-size: 13px; padding: 0 8px; }
-.fc .fc-timegrid-slot { height: 68px; }
+.fc .fc-timegrid-slot { height: 96px; } /* an hour; a 30-minute item (48px) fits its time and title */
 .fc .fc-event { font-size: 13px; }
 .fc .fc-timegrid-event .fc-event-time { font-size: 12px; }
 .fc .fc-timegrid-event .fc-event-title { font-size: 13.5px; }
@@ -2783,7 +2783,16 @@ button.tl-lbl:hover .nm { color: var(--c); }
 @keyframes busySpin { to { transform: rotate(360deg); } }
 
 /* editor: an existing to-do gets a 완료 switch; 프로젝트에서 보기 link */
-#fDoneWrap { margin-left: auto; }
+/* 할 일 editor: 완료 is a round check before the title (like the list), the row below matches the event's */
+#eventForm .t-row { display: flex; align-items: center; gap: 12px; }
+#eventForm .t-row .title-input { flex: 1; min-width: 0; }
+#fDoneWrap.t-done { flex: none; position: relative; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text-3); box-sizing: border-box; cursor: pointer; transition: background .15s, border-color .15s; }
+#fDoneWrap.t-done:hover { border-color: var(--accent); }
+#fDoneWrap.t-done:has(input:checked) { background: var(--accent); border-color: var(--accent); }
+#fDoneWrap.t-done:has(input:checked)::after { content: ""; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#fDoneWrap.t-done input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+#fDoneWrap.t-done.hidden { display: none; }
+#eventForm.kind-todo #fRepeatHolder { margin-left: auto; }
 #eventForm:not(.kind-todo) #fDoneWrap { display: none; }
 .switch .sw-lbl { width: auto; height: auto; background: none; border-radius: 0; white-space: nowrap; }
 .switch .sw-lbl::after { content: none; }
@@ -4496,3 +4505,9 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
 /* 반복: the picker shows for events and to-dos (not records); a repeating to-do has a small 🔁 next to its date */
 #eventForm.kind-log .ev-todo { display: none !important; }
 .due-chip .dc-rep { font-style: normal; font-weight: 800; margin-right: 3px; color: var(--accent); }
+
+/* 반복 할 일 on the calendar: ↻ before the title; the days still to come are faded */
+.fc .todo-ev.rep .ti-title::before { content: "↻ "; font-weight: 800; color: var(--accent); }
+.fc .todo-ev.rep-ghost { opacity: .5; }
+.fc .todo-ev.rep-ghost .ti-check { border-style: dashed; }
+@media (max-width: 760px) { .fc .fc-daygrid .todo-ev.rep .ti-title::before { content: none; } }

@@ -272,7 +272,7 @@
     return { start: { dateTime: iso(first), timeZone: tz, date: null }, end: { dateTime: iso(new Date(first.getTime() + (e - s))), timeZone: tz, date: null } };
   }
   async function updateOne(d) {
-    const b = toGoogle(d); delete b.recurrence;
+    const b = toGoogle(d); if (!d.recurrence || d.recurringEventId) delete b.recurrence; // a one-off event made repeating keeps its new rule
     const src = d.originalCalendarId || d.calendarId, dst = d.calendarId;
     let e = await gapi(`/calendars/${enc(src)}/events/${enc(d.id)}`, { method: "PATCH", body: JSON.stringify(b) });
     if (src !== dst) e = await gapi(`/calendars/${enc(src)}/events/${enc(d.id)}/move?destination=${enc(dst)}`, { method: "POST" });

@@ -244,13 +244,15 @@
         <button type="button" data-k="todo"><i class="lk lk-todo"></i>할 일</button>
         <button type="button" data-k="log"><i class="lk lk-log"></i>기록</button>
       </div>
-      <input class="title-input" id="fTitle" placeholder="제목 추가" maxlength="300">
+      <div class="t-row">
+        <label class="t-done hidden" id="fDoneWrap" title="완료"><input type="checkbox" id="fDone" aria-label="완료"></label>
+        <input class="title-input" id="fTitle" placeholder="제목 추가" maxlength="300">
+      </div>
 
       <div class="row">
         <label class="switch"><input type="checkbox" id="fAllDay"><span></span><span id="fAllDayLbl">종일</span></label>
         <span class="rep-holder ev-todo" id="fRepeatHolder"></span>
         <input type="hidden" id="fRepeat">
-        <label class="switch hidden" id="fDoneWrap"><input type="checkbox" id="fDone"><span></span><span class="sw-lbl">완료</span></label>
       </div>
       <div class="rep-custom hidden ev-todo" id="repCustom"></div>
 

@@ -4844,8 +4844,24 @@
       const p = projById(t.projectId), r = todoRange(t);
       // a to-do with a time sits in its time slot (dragged and stretched like an event); otherwise on the all-day row
       const when = r ? { allDay: false, start: r.start, end: r.end, durationEditable: true } : { start: t.due };
-      out.push({ ...base, ...when, id: "todo|" + t.id, title: t.title, classNames: ["todo-ev", t.done ? "done" : "open"].concat(r ? ["timed"] : []),
+      out.push({ ...base, ...when, id: "todo|" + t.id, title: t.title, classNames: ["todo-ev", t.done ? "done" : "open"].concat(r ? ["timed"] : [], t.repeat ? ["rep"] : []),
         extendedProps: { kind: "todo", refId: t.id, color: p ? rootOf(p).color : "var(--text-3)", project: p ? p.name : "", time: t.time || "", bundle: (bundleById(t.groupId) || {}).name || "" } });
+    });
+    // 반복 할 일: the days still to come show faded, like a repeating event's (each becomes a real to-do when the one before is checked)
+    local.todos.forEach((t) => {
+      if (!t.repeat || !t.due || (t.nextId && local.todos.some((x) => x.id === t.nextId))) return;
+      const p = projById(t.projectId), anchor = t.repeatFrom || t.due;
+      let from = t.due, n = t.repeatN || 1;
+      for (let i = 0; i < 400; i++) {
+        const day = nextRepeatDay(t.repeat, from, anchor, n);
+        if (!day || day >= e) break;
+        from = day; n++;
+        if (day < s) continue;
+        const r = todoRange({ ...t, due: day });
+        const when = r ? { allDay: false, start: r.start, end: r.end } : { start: day };
+        out.push({ ...base, ...when, editable: false, id: "todorep|" + t.id + "|" + day, title: t.title, classNames: ["todo-ev", "open", "rep", "rep-ghost"].concat(r ? ["timed"] : []),
+          extendedProps: { kind: "todo", refId: t.id, ghost: true, color: p ? rootOf(p).color : "var(--text-3)", project: p ? p.name : "", time: t.time || "" } });
+      }
     });
     // records look like to-dos on the calendar, without the checkbox
     local.logs.forEach((l) => {
@@ -4873,6 +4889,7 @@
     if (x.kind === "todo") {
       const t = local.todos.find((y) => y.id === x.refId);
       if (!t) return;
+      if (x.ghost) action = "open"; // a day still to come: it opens the repeating to-do it comes from
       if (action === "toggle") return setTodo(t, { done: !t.done });
       if (action === "move") {
         const patch = { due: date };

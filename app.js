@@ -588,6 +588,8 @@ function openEditor(data) {
   $("openInMemoSub").textContent = data.logRef ? "이 기록 메모 열기" : "이 할 일 메모 열기";
   $("openInProjSub").textContent = data.project || "할 일 목록에서 보기";
   setEditKind(data.logRef ? "log" : data.todoRef ? "todo" : isNew && data.kind ? data.kind : "event");
+  // an event that doesn't repeat yet can be made repeating later (a day of a series keeps 이 일정만 / 이후 / 전체)
+  if (!isNew && !localRef && !readOnly && !data.recurring && !data.recurringEventId) $("fRepeatHolder").classList.remove("hidden");
   if (data.todoRef) {
     // a to-do can be made repeating later too (its next one appears when it's checked)
     const t = window.Workspace && Workspace.todoById(data.todoRef);
@@ -643,11 +645,13 @@ async function saveEditor(ev) {
   if (!editing || $("saveBtn").disabled) return;
   if (editKind !== "event") return saveLocalItem();
   const isNewEv = !editing.googleId && !editing.id;
+  // a new event, or one that doesn't repeat yet, can get a rule here
+  const canRepeat = isNewEv || !$("fRepeatHolder").classList.contains("hidden");
   // 맞춤 반복 still open: what's picked there counts, as if 적용 was pressed
   const rc = $("repCustom");
-  if (isNewEv && rc && !rc.classList.contains("hidden") && rc._apply) rc._apply();
+  if (canRepeat && rc && !rc.classList.contains("hidden") && rc._apply) rc._apply();
   // a weekly rule that skips the start day: start on its first day (Google would add the start day too)
-  if (isNewEv && $("fRepeat").value) {
+  if (canRepeat && $("fRepeat").value) {
     const shift = firstRuleDay($("fRepeat").value, $("fStartDate").value);
     if (shift) {
       const s0 = $("fStartDate").value, e0 = $("fEndDate").value || s0;
@@ -679,7 +683,7 @@ async function saveEditor(ev) {
     project: $("fProject").value.trim(),
     description: $("fDesc").value,
     colorId: chosenColor,
-    recurrence: isNew ? $("fRepeat").value : "",
+    recurrence: canRepeat ? $("fRepeat").value : "",
     recurringEventId: editing.recurringEventId || null,
     originalStart: editing.originalStart || null,
   };
