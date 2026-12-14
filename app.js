@@ -588,6 +588,12 @@ function openEditor(data) {
   $("openInMemoSub").textContent = data.logRef ? "이 기록 메모 열기" : "이 할 일 메모 열기";
   $("openInProjSub").textContent = data.project || "할 일 목록에서 보기";
   setEditKind(data.logRef ? "log" : data.todoRef ? "todo" : isNew && data.kind ? data.kind : "event");
+  if (data.todoRef) {
+    // a to-do can be made repeating later too (its next one appears when it's checked)
+    const t = window.Workspace && Workspace.todoById(data.todoRef);
+    $("fRepeatHolder").classList.remove("hidden");
+    if (t && t.repeat) setRepeatValue(t.repeat);
+  }
 
   $("modalOverlay").classList.remove("hidden");
   setTimeout(() => $("fTitle").focus(), 30);
@@ -614,6 +620,13 @@ function saveLocalItem() {
   const endTime = existing && time && existing.time === time && (existing.date || existing.due) === date ? existing.endTime || null : null;
   const d = { title, date, time, endTime, project: $("fProject").value.trim(), memo: $("fDesc").value };
   if (editing.todoRef && editKind === "todo") d.done = $("fDone").checked;
+  if (editKind === "todo") {
+    // 반복: like an event's rule; a weekly rule that skips the picked day starts on its first day
+    const rc = $("repCustom");
+    if (rc && !rc.classList.contains("hidden") && rc._apply) rc._apply();
+    d.repeat = $("fRepeat").value || null;
+    if (d.repeat && (!existing || existing.repeat !== d.repeat)) d.date = ymd(addDays(parseKey(d.date), firstRuleDay(d.repeat, d.date)));
+  }
   // 할 일 ⇄ 기록 picked in the editor: move it to the other list first, then save the fields
   const was = editing.logRef ? "log" : editing.todoRef ? "todo" : null;
   const swapped = was && existing && was !== editKind;
@@ -1539,6 +1552,22 @@ function openCustomRepeat() {
     box._apply();
   };
   draw();
+}
+// an existing rule back into the picker: a preset, or 맞춤 with its summary
+function setRepeatValue(rule) {
+  const hid = $("fRepeat"), key = $("fStartDate").value;
+  hid.value = rule;
+  if (!presetRules(key).some((o) => o.value === rule)) {
+    const P = Object.fromEntries(rule.replace(/^RRULE:/, "").split(";").map((x) => x.split("=")));
+    const c = { freq: P.FREQ || "DAILY", interval: Math.max(1, +P.INTERVAL || 1), byday: [], monthMode: "date", end: "never", until: key, count: 10 };
+    if (c.freq === "WEEKLY") c.byday = (P.BYDAY || "").split(",").filter(Boolean);
+    if (c.freq === "MONTHLY" && P.BYDAY) c.monthMode = P.BYDAY.startsWith("-1") ? "last" : "nth";
+    if (P.COUNT) { c.end = "count"; c.count = +P.COUNT; }
+    if (P.UNTIL) { c.end = "until"; c.until = `${P.UNTIL.slice(0, 4)}-${P.UNTIL.slice(4, 6)}-${P.UNTIL.slice(6, 8)}`; }
+    repCustom = c;
+    hid.dataset.custom = summaryOf(c, key);
+  }
+  buildRepeat("custom");
 }
 function resetEditorExtras(isNew) {
   repCustom = null;

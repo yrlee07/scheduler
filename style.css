@@ -4493,3 +4493,6 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
 /* a sub-project's number badge is filled with the project color */
 #projMain .pd-head .dd.no-pick { background: var(--pc) !important; color: #fff !important; border-color: transparent !important; }
 #projMain .pd-head .dd.no-pick .dd-caret { color: rgba(255,255,255,.8) !important; }
+/* 반복: the picker shows for events and to-dos (not records); a repeating to-do has a small 🔁 next to its date */
+#eventForm.kind-log .ev-todo { display: none !important; }
+.due-chip .dc-rep { font-style: normal; font-weight: 800; margin-right: 3px; color: var(--accent); }

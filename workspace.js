@@ -536,13 +536,84 @@
 
   /* ---------- to-dos ---------- */
   function setTodo(t, patch) {
+    const wasDone = !!t.done;
     Object.assign(t, patch);
-    if ("done" in patch) t.doneAt = patch.done ? todayStr() : null;
+    if ("done" in patch) {
+      t.doneAt = patch.done ? todayStr() : null;
+      if (t.done && !wasDone && t.repeat) spawnNextRepeat(t);
+      else if (!t.done && wasDone && t.nextId) dropNextRepeat(t);
+    }
     persist("todos");
     renderProjectsPage();
     renderSide();
     refreshMemo();
   }
+
+  /* ---------- 반복 할 일: checking one makes the next one on the rule's next day (like a repeating event) ---------- */
+  const RDOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+  function nextRepeatDay(rule, fromKey, anchorKey, n) {
+    const P = Object.fromEntries(String(rule).replace(/^RRULE:/, "").split(";").map((x) => x.split("=")));
+    const iv = Math.max(1, +P.INTERVAL || 1);
+    if (P.COUNT && n >= +P.COUNT) return null;
+    const until = P.UNTIL ? `${P.UNTIL.slice(0, 4)}-${P.UNTIL.slice(4, 6)}-${P.UNTIL.slice(6, 8)}` : null;
+    const f = new Date(fromKey + "T00:00"), a = new Date((anchorKey || fromKey) + "T00:00");
+    const months = (d) => (d.getFullYear() - a.getFullYear()) * 12 + d.getMonth() - a.getMonth();
+    let out = null;
+    if (P.FREQ === "DAILY") out = addDays(f, iv);
+    else if (P.FREQ === "WEEKLY") {
+      const days = (P.BYDAY || RDOW[a.getDay()]).split(","), w0 = addDays(a, -a.getDay());
+      for (let i = 1; i <= 7 * iv + 7 && !out; i++) {
+        const d = addDays(f, i), wk = Math.round((addDays(d, -d.getDay()) - w0) / 6048e5);
+        if (days.includes(RDOW[d.getDay()]) && wk % iv === 0) out = d;
+      }
+    } else if (P.FREQ === "MONTHLY") {
+      for (let k = 1; k <= 120 && !out; k++) {
+        const m0 = new Date(f.getFullYear(), f.getMonth() + k, 1);
+        if (months(m0) % iv) continue;
+        let d;
+        const nth = P.BYDAY && P.BYDAY.match(/^(-?\d)([A-Z]{2})$/);
+        if (nth) {
+          const dow = RDOW.indexOf(nth[2]), no = +nth[1];
+          if (no > 0) { d = new Date(m0.getFullYear(), m0.getMonth(), 1 + ((dow - m0.getDay() + 7) % 7) + (no - 1) * 7); }
+          else { const last = new Date(m0.getFullYear(), m0.getMonth() + 1, 0); d = addDays(last, -((last.getDay() - dow + 7) % 7)); }
+        } else d = new Date(m0.getFullYear(), m0.getMonth(), +P.BYMONTHDAY || a.getDate());
+        if (d.getMonth() === m0.getMonth()) out = d;
+      }
+    } else if (P.FREQ === "YEARLY") {
+      for (let k = 1; k <= 8 && !out; k++) {
+        const y = f.getFullYear() + k;
+        if ((y - a.getFullYear()) % iv) continue;
+        const d = new Date(y, a.getMonth(), a.getDate());
+        if (d.getMonth() === a.getMonth()) out = d;
+      }
+    }
+    if (!out) return null;
+    const key = ymd(out);
+    return until && key > until ? null : key;
+  }
+  function spawnNextRepeat(t) {
+    if (t.nextId && local.todos.some((x) => x.id === t.nextId)) return;
+    const from = t.due || todayStr(), n = t.repeatN || 1;
+    const due = nextRepeatDay(t.repeat, from, t.repeatFrom || from, n);
+    if (!due) { toast("반복이 끝났어요"); return; }
+    const nx = { id: uid(), title: t.title, done: false, doneAt: null, due, time: t.time || null, endTime: t.endTime || null, projectId: t.projectId || null,
+      category: t.category || null, msId: t.msId || null, memo: "", repeat: t.repeat, repeatFrom: t.repeatFrom || from, repeatN: n + 1, created: new Date().toISOString() };
+    if (t.groupId) Object.assign(nx, { groupId: t.groupId, gOrder: (t.gOrder || 0) + 0.5 });
+    local.todos.push(nx);
+    t.nextId = nx.id;
+    toast(`다음 ‘${t.title}’을 ${md(due)}에 넣었어요`);
+  }
+  // un-checked again: the next one it made goes away (if it wasn't touched)
+  function dropNextRepeat(t) {
+    const nx = local.todos.find((x) => x.id === t.nextId);
+    if (nx && !nx.done && !hasMemo(nx)) local.todos = local.todos.filter((x) => x !== nx);
+    t.nextId = null;
+  }
+  const repeatLabel = (rule) => {
+    const P = Object.fromEntries(String(rule).replace(/^RRULE:/, "").split(";").map((x) => x.split("=")));
+    const iv = +P.INTERVAL || 1, unit = { DAILY: "일", WEEKLY: "주", MONTHLY: "개월", YEARLY: "년" }[P.FREQ] || "";
+    return "반복 · " + (iv > 1 ? `${iv}${unit}마다` : { DAILY: "매일", WEEKLY: "매주", MONTHLY: "매월", YEARLY: "매년" }[P.FREQ] || "");
+  };
 
   /* ---------- 기록: things that were done (not to-dos) — title, date, optional time / project / memo ---------- */
   const logRange = (l) => todoRange({ due: l.date, time: l.time, endTime: l.endTime });
@@ -1330,7 +1401,16 @@
         options: [{ value: "", label: "묶음 없음", short: "묶음" }, ...bs.map((b) => ({ value: b.id, label: b.name }))],
         onChange: (v) => { const b = bundleById(v); if (b) joinBundle(t, b); } }), slot);
     }
-    li.appendChild(dueChip(t.due, t.done, (v, tm, te) => setTodo(t, { due: v, time: tm || null, endTime: te || null }), "마감일", { time: t.time, end: t.endTime }));
+    const dc = dueChip(t.due, t.done, (v, tm, te) => setTodo(t, { due: v, time: tm || null, endTime: te || null }), "마감일", { time: t.time, end: t.endTime });
+    if (t.repeat && !t.done) {
+      // ↻ in front of the date: a repeating to-do (its next one appears when it's checked)
+      const rp = document.createElement("i");
+      rp.className = "dc-rep"; rp.textContent = "↻";
+      const ico = dc.querySelector(".dc-ico");
+      if (ico) ico.after(rp); else (dc.querySelector("span") || dc).prepend(rp);
+      dc.title = repeatLabel(t.repeat) + " · 완료하면 다음 할 일이 생겨요\n" + (dc.title || "");
+    }
+    li.appendChild(dc);
     const memoBtn = document.createElement("button");
     memoBtn.type = "button";
     memoBtn.className = "tmemo" + (hasMemo(t) ? " has" : "");
@@ -1347,6 +1427,7 @@
       rowMenu(edit, [
         { label: "제목 고치기", fn: () => { const ti = li.querySelector(".ttitle"); ti.focus(); ti.setSelectionRange(ti.value.length, ti.value.length); } },
         { label: "날짜·시간 바꾸기", fn: () => li.querySelector(".due-chip").click() },
+        typeof openTodoEditor === "function" && { label: t.repeat ? "반복 바꾸기" : "반복 설정", fn: () => openTodoEditor(t) },
         inB && { label: "묶음에서 빼기", fn: () => leaveBundle(t) },
         { label: "기록으로 바꾸기", fn: () => convertWithUndo("todo", t) },
       ].filter(Boolean));
@@ -5213,11 +5294,13 @@
     }
     if (existing) {
       const patch = { title: d.title, due: d.date, time: d.time || null, endTime: d.time ? d.endTime || null : null, projectId, memo: d.memo };
+      if ("repeat" in d && (d.repeat || null) !== (existing.repeat || null)) Object.assign(patch, { repeat: d.repeat || null, repeatFrom: d.date || null, repeatN: 1 });
       if ("done" in d && !!d.done !== !!existing.done) patch.done = !!d.done;
       setTodo(existing, patch);
       return existing;
     }
     const t = { id: uid(), title: d.title, done: false, doneAt: null, due: d.date, time: d.time || null, endTime: d.time ? d.endTime || null : null, projectId, category: null, memo: d.memo || "", created: new Date().toISOString() };
+    if (d.repeat) Object.assign(t, { repeat: d.repeat, repeatFrom: d.date, repeatN: 1 });
     local.todos.push(t);
     persist("todos"); renderProjectsPage(); renderSide();
     return t;
