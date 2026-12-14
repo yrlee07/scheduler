@@ -4486,3 +4486,10 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
 @media (max-width: 760px) {
   html body #page-projects .pd-grid > .pd-col.cal-col { display: none !important; }
 }
+/* bundle head: the ✕ (묶음 풀기) sits at the far right end of the head */
+#page-projects .tbundle .tb-head, #page-todos .tbundle .tb-head, .tbundle .tb-head { position: relative; padding-right: 34px !important; }
+.tbundle .tb-head .tb-del { position: absolute !important; right: 6px; top: 50%; transform: translateY(-50%); margin: 0 !important; }
+.tbundle .tb-head .del-confirm { position: absolute !important; right: 6px; top: 50%; transform: translateY(-50%); }
+/* a sub-project's number badge is filled with the project color */
+#projMain .pd-head .dd.no-pick { background: var(--pc) !important; color: #fff !important; border-color: transparent !important; }
+#projMain .pd-head .dd.no-pick .dd-caret { color: rgba(255,255,255,.8) !important; }
