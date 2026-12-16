@@ -547,6 +547,13 @@
     renderProjectsPage();
     renderSide();
     refreshMemo();
+    // the calendar may be on screen beside the list (메모 panel, day side…): draw the check and a repeat's next day there too
+    if ("done" in patch || "due" in patch || "repeat" in patch) calRefetchSoon();
+  }
+  let calRefetchT = 0;
+  function calRefetchSoon() {
+    clearTimeout(calRefetchT);
+    calRefetchT = setTimeout(() => { try { if (typeof calendar !== "undefined" && calendar) calendar.refetchEvents(); } catch (e) {} }, 60);
   }
 
   /* ---------- 반복 할 일: checking one makes the next one on the rule's next day (like a repeating event) ---------- */

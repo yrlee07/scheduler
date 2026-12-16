@@ -4073,12 +4073,12 @@ button, .btn-primary, .btn-ghost, .btn-danger, .link-btn, .chip, .due-chip, .mc-
   #jInput .input { border: 1.5px solid transparent !important; background: var(--panel-2) !important; box-shadow: none !important; border-radius: 10px !important; min-height: 40px; width: 100% !important; box-sizing: border-box; }
   #jInput .input:focus { border-color: var(--accent) !important; background: var(--panel) !important; }
   #jInput .input::placeholder { font-size: 13px; color: color-mix(in srgb, var(--text-3) 60%, transparent); }
-  /* 수면: ☀️ 일어난 시각 | 🌙 잔 시각, each half the row */
+  /* 수면: 🌙 잔 시각 | ☀️ 일어난 시각, each half the row (like the PC) */
   #jInput .j-sleep { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px !important; }
-  #jInput .j-sleep > .j-sl-ico:nth-child(4) { order: 1; }
-  #jInput .j-sleep > #jWake { order: 2; }
-  #jInput .j-sleep > .j-sl-ico:nth-child(1) { order: 3; margin-left: 4px; }
-  #jInput .j-sleep > #jBed { order: 4; }
+  #jInput .j-sleep > .j-sl-ico:nth-child(1) { order: 1; }
+  #jInput .j-sleep > #jBed { order: 2; }
+  #jInput .j-sleep > .j-sl-ico:nth-child(4) { order: 3; margin-left: 4px; }
+  #jInput .j-sleep > #jWake { order: 4; }
   #jInput .j-sleep > .j-sl-dash { display: none !important; }
   #jInput .j-sleep > .j-sleep-len { order: 5; grid-column: 1 / -1; }
   #jInput .j-sleep .j-t { width: 100% !important; height: 40px !important; text-align: center; }

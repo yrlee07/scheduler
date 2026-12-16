@@ -534,6 +534,18 @@ function openTodoEditor(t) {
   const end = t.time && t.endTime ? new Date(`${t.due}T${t.endTime}`) : new Date(start.getTime() + (t.time ? 30 : 24 * 60) * 60000);
   openEditor({ todoRef: t.id, done: !!t.done, title: t.title, start, end: t.time ? end : addDays(start, 1), allDay: !t.time, project: window.Workspace ? Workspace.projectName(t.projectId) : "", description: t.memo || "" });
 }
+// calendar day headers: 12.16 (수) — no dot after the day
+const mdHead = (a) => `${String(a.date.month + 1).padStart(2, "0")}.${String(a.date.day).padStart(2, "0")} (${"일월화수목금토"[a.date.marker.getUTCDay()]})`;
+// new item in the editor: Tab in the title switches 일정 → 할 일 → 기록 (Shift+Tab back)
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab" || e.isComposing || e.ctrlKey || e.altKey || e.metaKey || document.activeElement !== $("fTitle")) return;
+  if ($("fKind").classList.contains("hidden")) return;
+  const ks = [...document.querySelectorAll("#fKind button")].filter((b) => !b.classList.contains("hidden")).map((b) => b.dataset.k);
+  if (ks.length < 2) return;
+  e.preventDefault();
+  const i = ks.indexOf(editKind);
+  setEditKind(ks[(i + (e.shiftKey ? -1 : 1) + ks.length) % ks.length]);
+});
 function openEditor(data) {
   editing = data;
   const isNew = !data.googleId && !data.id && !data.logRef && !data.todoRef;
@@ -963,16 +975,16 @@ function buildCalendar() {
     snapDuration: "00:15:00",
     views: {
       // week / 4 days: the all-day row shows at most 2 lines, the rest folds into "+N개"
-      timeGridWeek: { dayHeaderFormat: { month: "numeric", day: "numeric", weekday: "short" }, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
-      fourDay: { type: "timeGrid", duration: { days: 4 }, dateIncrement: { days: 4 }, dayHeaderFormat: { month: "numeric", day: "numeric", weekday: "short" }, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
+      timeGridWeek: { dayHeaderFormat: mdHead, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
+      fourDay: { type: "timeGrid", duration: { days: 4 }, dateIncrement: { days: 4 }, dayHeaderFormat: mdHead, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
       // day: all-day events and to-dos move to the right panel
-      timeGridDay: { dayHeaderFormat: { month: "numeric", day: "numeric", weekday: "short" }, allDaySlot: false },
+      timeGridDay: { dayHeaderFormat: mdHead, allDaySlot: false },
       // "목록": four week rows (Sun–Sat) with every event of each day, one week per step
       agenda: { type: "dayGrid", duration: { weeks: 4 }, dateIncrement: { weeks: 1 }, dayMaxEvents: false, fixedWeekCount: false },
       // phone: three week rows from this week, one week per step
       threeWeek: { type: "dayGrid", duration: { weeks: 3 }, dateIncrement: { weeks: 1 }, dayMaxEvents: true }, // the phone's "3주"
-      threeDay: { type: "timeGrid", duration: { days: 3 }, dateIncrement: { days: 3 }, dayHeaderFormat: { month: "numeric", day: "numeric", weekday: "short" }, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
-      phoneList: { type: "list", duration: { days: 14 }, dateAlignment: "day", dateIncrement: { weeks: 1 }, listDayFormat: { month: "numeric", day: "numeric", weekday: "short" }, listDaySideFormat: false, noEventsContent: "이 기간에는 일정이 없어요" },
+      threeDay: { type: "timeGrid", duration: { days: 3 }, dateIncrement: { days: 3 }, dayHeaderFormat: mdHead, dayMaxEvents: false, dayMaxEventRows: 2, moreLinkClick: "popover" },
+      phoneList: { type: "list", duration: { days: 14 }, dateAlignment: "day", dateIncrement: { weeks: 1 }, listDayFormat: mdHead, listDaySideFormat: false, noEventsContent: "이 기간에는 일정이 없어요" },
     },
     eventMinHeight: 20,
     slotLabelFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
