@@ -536,15 +536,22 @@ function openTodoEditor(t) {
 }
 // calendar day headers: 12.16 (수) — no dot after the day
 const mdHead = (a) => `${String(a.date.month + 1).padStart(2, "0")}.${String(a.date.day).padStart(2, "0")} (${"일월화수목금토"[a.date.marker.getUTCDay()]})`;
-// new item in the editor: Tab in the title switches 일정 → 할 일 → 기록 (Shift+Tab back)
+// editor Tab order: 제목 → 일정 → 할 일 → 기록 (each switches the kind as it's reached) → 종일 … the rest as usual; Shift+Tab goes back
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Tab" || e.isComposing || e.ctrlKey || e.altKey || e.metaKey || document.activeElement !== $("fTitle")) return;
-  if ($("fKind").classList.contains("hidden")) return;
-  const ks = [...document.querySelectorAll("#fKind button")].filter((b) => !b.classList.contains("hidden")).map((b) => b.dataset.k);
-  if (ks.length < 2) return;
-  e.preventDefault();
-  const i = ks.indexOf(editKind);
-  setEditKind(ks[(i + (e.shiftKey ? -1 : 1) + ks.length) % ks.length]);
+  if (e.key !== "Tab" || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+  if ($("modalOverlay").classList.contains("hidden") || $("fKind").classList.contains("hidden")) return;
+  const kinds = [...document.querySelectorAll("#fKind button")].filter((b) => !b.classList.contains("hidden"));
+  if (kinds.length < 2) return;
+  const a = document.activeElement, i = kinds.indexOf(a);
+  const go = (b) => { e.preventDefault(); b.focus(); setEditKind(b.dataset.k); };
+  if (a === $("fTitle") && !e.shiftKey) return go(kinds[0]);
+  if (i < 0) return;
+  if (e.shiftKey) { e.preventDefault(); return i > 0 ? go(kinds[i - 1]) : $("fTitle").focus(); }
+  if (i < kinds.length - 1) return go(kinds[i + 1]);
+  // after the last kind: the first field after the title
+  const fields = [...$("eventForm").querySelectorAll("input:not([type=hidden]), button, select, textarea, [tabindex]:not([tabindex='-1'])")]
+    .filter((x) => !x.disabled && x.offsetParent && !kinds.includes(x) && (x.compareDocumentPosition($("fTitle")) & Node.DOCUMENT_POSITION_PRECEDING));
+  if (fields[0]) { e.preventDefault(); fields[0].focus(); }
 });
 function openEditor(data) {
   editing = data;

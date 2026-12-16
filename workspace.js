@@ -538,6 +538,11 @@
   function setTodo(t, patch) {
     const wasDone = !!t.done;
     Object.assign(t, patch);
+    if ("done" in patch && !t.done && wasDone && t.repDay) {
+      local.todos = local.todos.filter((x) => x !== t);
+      persist("todos"); renderProjectsPage(); renderSide(); refreshMemo(); calRefetchSoon();
+      return;
+    }
     if ("done" in patch) {
       t.doneAt = patch.done ? todayStr() : null;
       if (t.done && !wasDone && t.repeat) spawnNextRepeat(t);
@@ -598,13 +603,26 @@
     const key = ymd(out);
     return until && key > until ? null : key;
   }
+  // one repeating to-do and every one it made share a chain id
+  const chainOf = (t) => t.rid || t.id;
+  const doneRepeatDay = (t, day) => local.todos.some((x) => x.repDay && x.rid === chainOf(t) && x.due === day);
+  // a coming day checked on the calendar: a done to-do for that day (no rule of its own)
+  function checkRepeatDay(t, day) {
+    if (doneRepeatDay(t, day)) return;
+    local.todos.push({ id: uid(), title: t.title, done: true, doneAt: todayStr(), due: day, time: t.time || null, endTime: t.endTime || null, projectId: t.projectId || null,
+      category: t.category || null, msId: t.msId || null, memo: "", rid: chainOf(t), repDay: true, created: new Date().toISOString() });
+    persist("todos"); renderProjectsPage(); renderSide(); refreshMemo(); calRefetchSoon();
+    toast(`${md(day)} ‘${t.title}’ 완료`);
+  }
   function spawnNextRepeat(t) {
     if (t.nextId && local.todos.some((x) => x.id === t.nextId)) return;
-    const from = t.due || todayStr(), n = t.repeatN || 1;
-    const due = nextRepeatDay(t.repeat, from, t.repeatFrom || from, n);
+    const from = t.due || todayStr(), anchor = t.repeatFrom || from;
+    let n = t.repeatN || 1, due = nextRepeatDay(t.repeat, from, anchor, n);
+    // days already checked off on the calendar are skipped
+    for (let i = 0; i < 400 && due && doneRepeatDay(t, due); i++) { n++; due = nextRepeatDay(t.repeat, due, anchor, n); }
     if (!due) { toast("반복이 끝났어요"); return; }
     const nx = { id: uid(), title: t.title, done: false, doneAt: null, due, time: t.time || null, endTime: t.endTime || null, projectId: t.projectId || null,
-      category: t.category || null, msId: t.msId || null, memo: "", repeat: t.repeat, repeatFrom: t.repeatFrom || from, repeatN: n + 1, created: new Date().toISOString() };
+      category: t.category || null, msId: t.msId || null, memo: "", repeat: t.repeat, repeatFrom: anchor, repeatN: n + 1, rid: chainOf(t), created: new Date().toISOString() };
     if (t.groupId) Object.assign(nx, { groupId: t.groupId, gOrder: (t.gOrder || 0) + 0.5 });
     local.todos.push(nx);
     t.nextId = nx.id;
@@ -4863,11 +4881,11 @@
         const day = nextRepeatDay(t.repeat, from, anchor, n);
         if (!day || day >= e) break;
         from = day; n++;
-        if (day < s) continue;
+        if (day < s || doneRepeatDay(t, day)) continue;
         const r = todoRange({ ...t, due: day });
         const when = r ? { allDay: false, start: r.start, end: r.end } : { start: day };
         out.push({ ...base, ...when, editable: false, id: "todorep|" + t.id + "|" + day, title: t.title, classNames: ["todo-ev", "open", "rep", "rep-ghost"].concat(r ? ["timed"] : []),
-          extendedProps: { kind: "todo", refId: t.id, ghost: true, color: p ? rootOf(p).color : "var(--text-3)", project: p ? p.name : "", time: t.time || "" } });
+          extendedProps: { kind: "todo", refId: t.id, ghost: true, day, color: p ? rootOf(p).color : "var(--text-3)", project: p ? p.name : "", time: t.time || "" } });
       }
     });
     // records look like to-dos on the calendar, without the checkbox
@@ -4896,6 +4914,7 @@
     if (x.kind === "todo") {
       const t = local.todos.find((y) => y.id === x.refId);
       if (!t) return;
+      if (x.ghost && action === "toggle" && x.day) return checkRepeatDay(t, x.day);
       if (x.ghost) action = "open"; // a day still to come: it opens the repeating to-do it comes from
       if (action === "toggle") return setTodo(t, { done: !t.done });
       if (action === "move") {
