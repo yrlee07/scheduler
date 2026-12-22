@@ -65,7 +65,19 @@
     shade.className = "side-shade";
     document.body.appendChild(shade);
     const set = (v) => document.body.classList.toggle("side-open", v);
-    btn.onclick = () => set(!document.body.classList.contains("side-open"));
+    // PC: ☰ hides / shows the whole left panel, and the choice is remembered
+    const wide = () => !matchMedia("(max-width: 760px)").matches;
+    const hide = (v) => {
+      document.body.classList.toggle("side-hidden", v);
+      btn.title = wide() ? (v ? "왼쪽 패널 펼치기" : "왼쪽 패널 숨기기") : "메뉴";
+      try { localStorage.setItem("scheduler.sideHidden", v ? "1" : "0"); } catch {}
+      setTimeout(() => dispatchEvent(new Event("resize")), 0);
+    };
+    let hidden = false;
+    try { hidden = localStorage.getItem("scheduler.sideHidden") === "1"; } catch {}
+    document.body.classList.toggle("side-hidden", hidden);
+    btn.title = wide() ? (hidden ? "왼쪽 패널 펼치기" : "왼쪽 패널 숨기기") : "메뉴";
+    btn.onclick = () => (wide() ? hide(!document.body.classList.contains("side-hidden")) : set(!document.body.classList.contains("side-open")));
     shade.onclick = () => set(false);
     // picking a project, a day, an agenda item or "새 일정" in the drawer closes it
     side.addEventListener("click", (e) => {

@@ -120,6 +120,108 @@ function renderProjectList() {
   });
 }
 
+/* ---------- themed pick lists in the editor (instead of the browser's own select / datalist popups) ---------- */
+let pickMenu = null;
+function closePick() {
+  if (!pickMenu) return;
+  pickMenu.remove(); pickMenu = null;
+  document.removeEventListener("mousedown", pickOutside, true);
+}
+function pickOutside(e) { if (pickMenu && !pickMenu.contains(e.target) && !pickMenu._a.contains(e.target)) closePick(); }
+window.addEventListener("resize", closePick);
+document.addEventListener("scroll", (e) => { if (pickMenu && !pickMenu.contains(e.target)) closePick(); }, true);
+// items: [{ label, value, color, sel }]
+function openPick(anchor, items, onPick) {
+  closePick();
+  if (!items.length) return;
+  const m = document.createElement("div");
+  m.className = "dd-menu pick-menu"; m._a = anchor;
+  items.forEach((o) => {
+    const it = document.createElement("button");
+    it.type = "button"; it.tabIndex = -1;
+    it.className = "dd-item" + (o.sel ? " sel" : "");
+    it.innerHTML = `${o.color ? '<span class="dd-dot"></span>' : ""}<span class="dd-text"></span><span class="dd-check">${o.sel ? "✓" : ""}</span>`;
+    if (o.color) it.querySelector(".dd-dot").style.setProperty("--c", o.color);
+    it.querySelector(".dd-text").textContent = o.label;
+    it.onmousedown = (e) => e.preventDefault(); // the box keeps the cursor
+    it.onclick = () => { closePick(); onPick(o); };
+    m.appendChild(it);
+  });
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.width = r.width + "px";
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px";
+  const below = innerHeight - r.bottom - 14, above = r.top - 14;
+  if (below < Math.min(m.offsetHeight, 180) && above > below) { m.style.maxHeight = Math.min(320, above) + "px"; m.style.top = r.top - m.offsetHeight - 6 + "px"; m.classList.add("up"); }
+  else { m.style.maxHeight = Math.min(320, below) + "px"; m.style.top = r.bottom + 6 + "px"; }
+  pickMenu = m;
+  document.addEventListener("mousedown", pickOutside, true);
+  const cur = m.querySelector(".sel");
+  if (cur) cur.scrollIntoView({ block: "nearest" });
+}
+// ↑ ↓ move through the open list; returns the highlighted row
+function pickMove(step) {
+  const rows = [...pickMenu.querySelectorAll(".dd-item")];
+  let i = rows.findIndex((x) => x.classList.contains("kb"));
+  if (i < 0) i = step > 0 ? -1 : rows.length;
+  rows.forEach((x) => x.classList.remove("kb"));
+  const row = rows[(i + step + rows.length) % rows.length];
+  row.classList.add("kb"); row.scrollIntoView({ block: "nearest" });
+}
+// 프로젝트 칸: type to filter, or pick from the list
+function projPick() {
+  const inp = $("fProject");
+  if (inp.disabled) return;
+  const q = inp.value.trim().toLowerCase();
+  const cols = window.Workspace && Workspace.projectColors ? Workspace.projectColors() : {};
+  const names = [...new Set([...projects, ...(window.Workspace ? Workspace.projectNames() : [])])].sort((a, b) => a.localeCompare(b, "ko"));
+  const exact = names.some((n) => n.toLowerCase() === q);
+  const list = names.filter((n) => !q || exact || n.toLowerCase().includes(q));
+  openPick(inp, list.map((n) => ({ label: n, value: n, color: cols[n], sel: n.toLowerCase() === q })), (o) => { inp.value = o.value; inp.focus(); });
+}
+// 캘린더 칸: the real <select> stays (hidden) as the value holder; a themed button stands in for it
+function paintCalPick() {
+  const sel = $("fCalendar");
+  let b = $("fCalendarBtn");
+  if (!b) {
+    b = document.createElement("button");
+    b.type = "button"; b.id = "fCalendarBtn"; b.className = "input pick-btn";
+    sel.after(b); sel.classList.add("hidden");
+    b.onclick = () => {
+      if (pickMenu && pickMenu._a === b) return closePick();
+      openPick(b, [...sel.options].map((o) => ({ label: o.textContent, value: o.value, color: (calById(o.value) || {}).color, sel: o.value === sel.value })),
+        (o) => { if (o.value !== sel.value) { sel.value = o.value; sel.dispatchEvent(new Event("change")); } paintCalPick(); b.focus(); });
+    };
+    b.onkeydown = (e) => {
+      if (!pickMenu || pickMenu._a !== b) { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); b.click(); } return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); pickMove(e.key === "ArrowDown" ? 1 : -1); }
+      else if (e.key === "Enter" || e.key === " ") { const row = pickMenu.querySelector(".kb"); if (row) { e.preventDefault(); e.stopPropagation(); row.click(); } }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePick(); }
+      else if (e.key === "Tab") closePick();
+    };
+  }
+  const o = sel.options[sel.selectedIndex];
+  b.innerHTML = '<span class="dd-dot"></span><span class="dd-label"></span><span class="dd-caret">⌄</span>';
+  b.querySelector(".dd-dot").style.setProperty("--c", (calById(sel.value) || {}).color || "transparent");
+  b.querySelector(".dd-label").textContent = o ? o.textContent : "";
+  b.disabled = sel.disabled;
+}
+addEventListener("DOMContentLoaded", () => {
+  const inp = $("fProject");
+  if (!inp) return;
+  inp.removeAttribute("list"); inp.autocomplete = "off";
+  inp.addEventListener("input", projPick);
+  inp.addEventListener("click", () => (pickMenu && pickMenu._a === inp ? closePick() : projPick()));
+  inp.addEventListener("blur", () => { if (pickMenu && pickMenu._a === inp) closePick(); });
+  inp.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    const open = pickMenu && pickMenu._a === inp;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!open) projPick(); if (pickMenu) pickMove(e.key === "ArrowDown" ? 1 : -1); }
+    else if (e.key === "Enter" && open) { const row = pickMenu.querySelector(".kb"); if (row) { e.preventDefault(); e.stopPropagation(); row.click(); } else closePick(); }
+    else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); closePick(); }
+  });
+});
+
 /* ---------- theme ---------- */
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -596,6 +698,7 @@ function openEditor(data) {
   $("saveBtn").disabled = readOnly;
   $("saveBtn").textContent = readOnly ? "읽기 전용" : "저장";
   ["fTitle", "fAllDay", "fStartDateBtn", "fEndDateBtn", "fStartTime", "fEndTime", "fProject", "fDesc", "fCalendar"].forEach((id) => ($(id).disabled = readOnly));
+  closePick(); paintCalPick();
   // kind picker for something new; an existing 할 일 / 기록 can switch between the two (not into a Google event)
   $("fKind").classList.toggle("hidden", !isNew && !localRef);
   document.querySelector('#fKind [data-k="event"]').classList.toggle("hidden", !!localRef);
@@ -620,7 +723,7 @@ function openEditor(data) {
   setTimeout(() => $("fTitle").focus(), 30);
 }
 function closeEditor() {
-  closePopup();
+  closePopup(); closePick();
   $("modalOverlay").classList.add("hidden");
   editing = null;
   if (calendar) calendar.unselect();

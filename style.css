@@ -4511,3 +4511,28 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
 .fc .todo-ev.rep-ghost { opacity: .5; }
 .fc .todo-ev.rep-ghost .ti-check { border-style: dashed; }
 @media (max-width: 760px) { .fc .fc-daygrid .todo-ev.rep .ti-title::before { content: none; } }
+
+/* PC: ☰ hides / shows the left panel (clock · mini calendar · 오늘) */
+@media (min-width: 761px) {
+  .menu-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; font-size: 17px; flex: none; }
+  .topbar > .tabs { margin-right: auto; }
+  body.side-hidden .app { grid-template-columns: minmax(0, 1fr); }
+  body.side-hidden .sidebar { display: none; }
+}
+
+/* a to-do dragged over a step (its group in the list, or its dot in the strip) */
+.ms-group.drop { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; border-radius: 10px; }
+.ms-step.drop b { color: var(--accent); }
+
+/* editor pick lists (캘린더 · 프로젝트) in the app's own look */
+.pick-btn { display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
+.pick-btn .dd-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-btn .dd-caret { color: var(--text-3); }
+.pick-btn:disabled { cursor: default; opacity: .6; }
+.pick-menu { z-index: 3000; }
+.dd-item.kb { background: var(--panel-2); color: var(--text); }
+
+/* project calendar: this project's items stand out, everything else is faded */
+.pd-cal .pc-other { opacity: .38; }
+.pd-cal .pc-other:hover { opacity: .8; }
+.pd-cal .todo-ev.pc-mine:not(.done) .fc-event-main { color: var(--text) !important; font-weight: 700; }
