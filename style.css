@@ -4536,3 +4536,61 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
 .pd-cal .pc-other { opacity: .38; }
 .pd-cal .pc-other:hover { opacity: .8; }
 .pd-cal .todo-ev.pc-mine:not(.done) .fc-event-main { color: var(--text) !important; font-weight: 700; }
+
+/* step editor: the app's own fields and one button size */
+.ms-pop .mp-when { display: flex; gap: 6px; align-items: center; }
+.ms-pop .mp-date { flex: 1; min-width: 0; height: 34px; padding: 0 11px; font-size: 13px; }
+.ms-pop .mp-date.empty .dd-label { color: var(--text-3); }
+.ms-pop .mp-clear { flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text-3); cursor: pointer; }
+.ms-pop .mp-clear:hover { color: var(--text); border-color: var(--line-strong); }
+.ms-pop .mp-row > button { height: 34px; min-width: 60px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 600; box-sizing: border-box; box-shadow: none; justify-content: center; }
+.ms-pop .mp-row > .btn-primary:hover { transform: none; }
+
+/* 단계 · 할 일: steps run down the to-do card as one line, each with its to-dos */
+.pd-todo > .card-title .sf-new { margin-left: auto; }
+.pd-todo > .card-title .pd-mode + .sf-new { margin-left: 4px; }
+.step-flow { display: flex; flex-direction: column; padding: 10px 2px 2px; min-height: 0; }
+.sf-step { display: flex; gap: 14px; border-radius: 10px; }
+.sf-rail { display: flex; flex-direction: column; align-items: center; flex: none; width: 22px; }
+.sf-node { width: 22px; height: 22px; flex: none; box-sizing: border-box; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 2px solid var(--text-3); background: transparent; color: #fff; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
+.sf-node:hover { border-color: var(--text); }
+.sf-step.done .sf-node { background: #3ecf8e; border-color: #3ecf8e; }
+.sf-step.now .sf-node { border: 5px solid var(--accent); }
+.sf-step.none .sf-node { border: 0; color: var(--text-3); cursor: default; }
+.sf-line { flex: 1; width: 2px; min-height: 14px; background: var(--panel-2); }
+.sf-step.done .sf-line { background: #3ecf8e; }
+.sf-step:last-child .sf-line { display: none; }
+.sf-main { flex: 1; min-width: 0; padding-bottom: 14px; }
+.sf-step:last-child .sf-main { padding-bottom: 2px; }
+.sf-head { display: flex; align-items: center; gap: 10px; min-height: 22px; cursor: pointer; user-select: none; outline: none; }
+.sf-step.none .sf-head { cursor: default; }
+.sf-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
+.sf-step.now .sf-name { font-size: 16px; font-weight: 800; }
+.sf-step.next .sf-name, .sf-step.none .sf-name { color: var(--text-3); }
+.sf-step.done .sf-head { opacity: .55; }
+.sf-head:hover .sf-name, .sf-head:focus-visible .sf-name { color: var(--text); }
+.sf-sp { flex: 1; }
+.sf-bar { flex: none; width: 90px; height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.sf-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.sf-step.done .sf-bar i { background: #3ecf8e; }
+.sf-n, .sf-date { flex: none; color: var(--text-3); font-size: 12.5px; text-align: right; }
+.sf-n { width: 34px; }
+.sf-date { width: 44px; }
+.sf-edit { flex: none; border: 0; background: none; padding: 0 2px; color: var(--text-3); cursor: pointer; opacity: 0; }
+.sf-head:hover .sf-edit, .sf-edit:focus-visible { opacity: 1; }
+.sf-edit:hover { color: var(--text); }
+.sf-body { margin-top: 6px; }
+.sf-add { display: flex; }
+.sf-add input { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; outline: none; background: transparent; color: var(--text); font-size: 13px; }
+.sf-add input::placeholder { color: var(--text-3); }
+.sf-add input:focus { background: var(--panel-2); }
+.sf-step.drop { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .sf-edit { opacity: 1; }
+  .sf-bar { width: 52px; }
+  .sf-step { gap: 10px; }
+  .sf-add input { height: 40px; font-size: 14px; }
+}
+.sf-add { align-items: center; gap: 6px; }
+.sf-add .form-save { display: none; height: 32px; padding: 0 14px; box-shadow: none; }
+.sf-add:focus-within .form-save { display: inline-flex; align-items: center; }

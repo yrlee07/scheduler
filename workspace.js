@@ -518,19 +518,16 @@
       label.querySelector("input").remove();
       return label;
     }
-    const input = label.querySelector("input");
-    input.value = value || "";
-    input.tabIndex = -1;
+    label.querySelector("input").remove();
     label.tabIndex = 0;
-    const pick = () => { try { input.showPicker(); } catch { input.focus(); } };
+    const pick = () => openDatePicker(label, value || "", (v) => onChange(v)); // the app's own picker, not the browser's
     label.onclick = (e) => { e.preventDefault(); pick(); };
     label.onkeydown = (e) => {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pick(); }
       else if ((e.key === "Delete" || e.key === "Backspace") && value) { e.preventDefault(); onChange(""); }
     };
     label.oncontextmenu = (e) => { if (value) { e.preventDefault(); onChange(""); } };
-    if (value) label.title = "우클릭하면 마감일을 지워요";
-    input.onchange = () => onChange(input.value);
+    if (value) label.title = "우클릭하면 날짜를 지워요";
     return label;
   }
 
@@ -2875,12 +2872,24 @@
     document.querySelectorAll(".ms-pop").forEach((x) => x.remove());
     const pop = document.createElement("form");
     pop.className = "ms-pop";
-    pop.innerHTML = `<input class="mp-name" maxlength="60" placeholder="단계 이름 (예: 초안 제출)"><input class="mp-date" type="date">
-      <div class="mp-row">${m ? '<button type="button" class="btn-danger small mp-del">삭제</button>' : ""}<span class="spacer"></span><button type="button" class="btn-ghost small mp-cancel">취소</button><button type="submit" class="btn-primary small">${m ? "저장" : "추가"}</button></div>`;
-    const name = pop.querySelector(".mp-name"), date = pop.querySelector(".mp-date");
-    name.value = m ? m.title : ""; date.value = m ? m.date || "" : "";
+    pop.innerHTML = `<input class="input mp-name" maxlength="60" placeholder="단계 이름 (예: 초안 제출)">
+      <div class="mp-when"><button type="button" class="input pick-btn mp-date"><span class="dd-label"></span><span class="dd-caret">▾</span></button><button type="button" class="mp-clear" title="날짜 지우기" aria-label="날짜 지우기">✕</button></div>
+      <div class="mp-row">${m ? '<button type="button" class="btn-danger mp-del">삭제</button>' : ""}<span class="spacer"></span><button type="button" class="btn-ghost mp-cancel">취소</button><button type="submit" class="btn-primary">${m ? "저장" : "추가"}</button></div>`;
+    const name = pop.querySelector(".mp-name"), dateBtn = pop.querySelector(".mp-date"), clear = pop.querySelector(".mp-clear");
+    // the date is picked with the app's own calendar (no browser date box)
+    const date = { value: m ? m.date || "" : "" };
+    const paintDate = () => {
+      const d = date.value ? parseDay(date.value) : null;
+      dateBtn.querySelector(".dd-label").textContent = d ? `📅 ${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. (${DOW[d.getDay()]})` : "날짜 없음";
+      dateBtn.classList.toggle("empty", !d);
+      clear.classList.toggle("hidden", !d);
+    };
+    dateBtn.onclick = () => openDatePicker(dateBtn, date.value, (v) => { date.value = v; paintDate(); });
+    clear.onclick = () => { date.value = ""; paintDate(); };
+    paintDate();
+    name.value = m ? m.title : "";
     const close = () => { pop.remove(); document.removeEventListener("pointerdown", outside, true); };
-    const outside = (e) => { if (!pop.contains(e.target)) close(); };
+    const outside = (e) => { if (!pop.contains(e.target) && !(e.target.closest && e.target.closest(".dp-pop"))) close(); };
     pop.onsubmit = (e) => {
       e.preventDefault();
       const t = name.value.trim();
@@ -2905,6 +2914,75 @@
     pop.style.top = r.bottom + 6 + "px";
     setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
     name.focus();
+  }
+
+  // 단계 · 할 일 as one line running down the card: ✓ done steps, ◉ the current one (open, with its to-dos), ○ later ones.
+  // A step's line shows its name, how far its to-dos are, and its date; pressing it opens or closes the step.
+  let sfOpen = {}, sfFocus = null; // step id → opened/closed by hand (otherwise only the current step is open) · quick-add box to refocus
+  function stepFlow(p, steps, mine, overview) {
+    const cur = nextMs(p);
+    const box = document.createElement("div");
+    box.className = "step-flow open-list";
+    const sortRows = (list) => [...list.filter((t) => !t.done).sort(byDue), ...list.filter((t) => t.done).sort(byDue)];
+    const rows = (list) => {
+      const ul = document.createElement("ul");
+      ul.className = "todos";
+      sortRows(list).forEach((t) => ul.appendChild(todoRow(t, overview && t.projectId !== p.id)));
+      markChips(ul);
+      return ul;
+    };
+    steps.forEach((m) => {
+      const tds = mine.filter((t) => t.msId === m.id), doneN = tds.filter((t) => t.done).length;
+      const st = m.done ? "done" : m === cur ? "now" : "next";
+      const isOpen = sfOpen[m.id] !== undefined ? sfOpen[m.id] : st === "now";
+      const pct = tds.length ? Math.round((doneN / tds.length) * 100) : m.done ? 100 : 0;
+      const el = document.createElement("div");
+      el.className = `sf-step ${st}${isOpen ? " open" : ""}`;
+      el.innerHTML = `<div class="sf-rail"><button type="button" class="sf-node" title="${m.done ? "완료 취소" : "이 단계를 완료로 표시"}">${m.done ? "✓" : ""}</button><span class="sf-line"></span></div>
+        <div class="sf-main"><div class="sf-head" role="button" tabindex="0" title="${isOpen ? "접기" : "펼쳐서 할 일 보기"}"><b class="sf-name"></b>${st === "now" ? ddBadge(m.date, m.done) : ""}<button type="button" class="sf-edit" title="이름·날짜 바꾸기 / 삭제" aria-label="단계 편집">✎</button><span class="sf-sp"></span><span class="sf-bar"><i style="width:${pct}%"></i></span><span class="sf-n">${tds.length ? `${doneN}/${tds.length}` : ""}</span><span class="sf-date">${m.date ? md(m.date) : ""}</span></div></div>`;
+      el.querySelector(".sf-name").textContent = m.title;
+      const head = el.querySelector(".sf-head");
+      el.querySelector(".sf-node").onclick = () => { m.done = !m.done; delete sfOpen[m.id]; persist("projects"); renderProjectsPage(); renderSide(); };
+      el.querySelector(".sf-edit").onclick = (e) => { e.stopPropagation(); msEdit(head, p, m); };
+      const toggle = () => { sfOpen[m.id] = !isOpen; renderProjectsPage(); };
+      head.onclick = toggle;
+      head.onkeydown = (e) => { if (e.target === head && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); } };
+      if (isOpen) {
+        const body = document.createElement("div");
+        body.className = "sf-body";
+        if (tds.length) body.appendChild(rows(tds));
+        // a to-do typed here goes straight into this step
+        const f = document.createElement("form");
+        f.className = "sf-add";
+        f.innerHTML = '<input maxlength="200" placeholder="＋ 이 단계에 할 일 추가">';
+        const inp = f.querySelector("input");
+        f.onsubmit = (e) => {
+          e.preventDefault();
+          const title = inp.value.trim();
+          if (!title) return;
+          local.todos.push({ id: uid(), title, done: false, doneAt: null, due: "", time: null, endTime: null, projectId: p.id, category: null, msId: m.id, created: new Date().toISOString() });
+          sfFocus = m.id;
+          persist("todos"); renderProjectsPage(); renderSide();
+        };
+        inp.onkeydown = (e) => { if (e.key === "Escape") { inp.value = ""; inp.blur(); } };
+        if (sfFocus === m.id) { sfFocus = null; requestAnimationFrame(() => { if (inp.isConnected) inp.focus(); }); }
+        body.appendChild(f);
+        el.querySelector(".sf-main").appendChild(body);
+      }
+      stepDrop(el, m.id);
+      box.appendChild(el);
+    });
+    // to-dos that belong to no step come last
+    const loose = mine.filter((t) => !t.done && !steps.some((x) => x.id === t.msId));
+    if (loose.length) {
+      const el = document.createElement("div");
+      el.className = "sf-step none open";
+      el.innerHTML = `<div class="sf-rail"><span class="sf-node">·</span></div><div class="sf-main"><div class="sf-head"><b class="sf-name">단계 없는 할 일</b><span class="sf-sp"></span><span class="sf-n">${loose.length}</span><span class="sf-date"></span></div><div class="sf-body"></div></div>`;
+      el.querySelector(".sf-body").appendChild(rows(loose));
+      stepDrop(el, null);
+      box.appendChild(el);
+    }
+    return box;
   }
 
   function renderProjectDetail(p) {
@@ -3070,20 +3148,7 @@
       toast(up ? "삭제했어요. 할 일과 세부 프로젝트는 상위 프로젝트로 옮겼어요" : "삭제했어요. 할 일은 '모든 할 일'에, 세부 프로젝트는 최상위로 옮겼어요");
     });
 
-    // phone: one part at a time — [할 일 · 단계] (records are no longer kept per project; memos cover it)
-    {
-      body.dataset.ph = pdTab;
-      const seg = document.createElement("div");
-      seg.className = "segmented pd-phtabs ph-only";
-      [["todo", "할 일"], ["ms", "단계"]].forEach(([k, l]) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.textContent = l; b.className = pdTab === k ? "active" : "";
-        b.onclick = () => { pdTab = k; store("pdTab", k); body.dataset.ph = k; seg.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b)); };
-        seg.appendChild(b);
-      });
-      body.appendChild(seg);
-    }
-    body.appendChild(msStrip(p));
+    // steps are no longer a strip above the cards (nor a phone tab): they run down the to-do card, each with its to-dos
 
     // overview (a project with sub-projects) shows everything below it; a sub-project shows only itself
     const scope = [p, ...subs];
@@ -3101,32 +3166,22 @@
     grid.className = "pd-grid memo-host";
     const left = document.createElement("section");
     left.className = "card pd-todo";
-    left.innerHTML = `<div class="card-title">📋 할 일${overview ? '<span class="muted pc-note">세부 프로젝트 할 일 포함</span>' : ""}</div>`;
     const steps = msList(p);
-    if (steps.length) {
-      const s = seg([["ms", "단계"], ["due", "마감일"]], tdGroup, (k) => { tdGroup = k; store("tdGroup", k); renderProjectsPage(); }, "할 일 묶는 방법");
-      s.classList.add("td-grp");
-      left.querySelector(".card-title").appendChild(s);
-    }
+    left.innerHTML = `<div class="card-title">${steps.length ? "단계 · 할 일" : "📋 할 일"}${overview ? '<span class="muted pc-note">세부 프로젝트 할 일 포함</span>' : ""}</div>`;
     left.querySelector(".card-title").appendChild(modeSeg());
+    const addStep = btn("＋ 단계 추가", "link-btn sf-new", () => msEdit(addStep, p, null));
+    addStep.title = "일을 단계로 나누기 (예: 예비 실험 → 본 실험 → 정리)";
+    left.querySelector(".card-title").appendChild(addStep);
     const af = addForm(p.id, overview ? scope : null, steps);
     left.appendChild(af);
     alignAdd(af, left);
-    const open = local.todos.filter((t) => scopeIds.has(t.projectId) && !t.done && !inBundle(t)).sort(byDue);
+    const mine = local.todos.filter((t) => scopeIds.has(t.projectId) && !inBundle(t));
+    const open = mine.filter((t) => !t.done).sort(byDue);
     const myBundles = bundles().filter((b) => !b.deleted && scopeIds.has(bundlePid(b)));
+    const inStep = (t) => steps.some((x) => x.id === t.msId);
     let ul;
-    if (steps.length && tdGroup === "ms" && open.length) {
-      ul = document.createElement("div");
-      ul.className = "todos-groups open-list";
-      [...steps, null].forEach((m) => {
-        const items = open.filter((t) => (m ? t.msId === m.id : !steps.some((x) => x.id === t.msId)));
-        if (!items.length) return;
-        const g = group(m ? `${m.done ? "✓ " : "◆ "}${esc(m.title)}${m.date ? ` <em class="tg-date">${md(m.date)}</em>` : ""}` : "단계 없음", items, overview);
-        g.classList.add("ms-group");
-        stepDrop(g, m ? m.id : null);
-        ul.appendChild(g);
-      });
-    } else {
+    if (steps.length) ul = stepFlow(p, steps, mine, overview);
+    else {
       ul = document.createElement("ul");
       ul.className = "todos open-list";
       open.forEach((t) => ul.appendChild(todoRow(t, overview && t.projectId !== p.id)));
@@ -3136,17 +3191,18 @@
     bundleArea(ul, myBundles, false);
     left.appendChild(ul);
     fadeScroll(ul);
-    left.appendChild(doneSection(local.todos.filter((t) => scopeIds.has(t.projectId) && t.done && !inBundle(t)), overview));
+    // finished to-dos of a step stay under that step; the rest gather here
+    left.appendChild(doneSection(mine.filter((t) => t.done && !inStep(t)), overview));
 
-    // project calendar: events + to-dos with a due date, for the same scope as the list
+    // project calendar: to-dos with a due date only (no calendar events)
     const calCard = document.createElement("section");
     calCard.className = "card";
     calCard.innerHTML = '<div class="card-title row-title">프로젝트 일정<span class="muted pc-note">' +
       (overview ? "이 프로젝트와 세부 프로젝트 것은 진하게, 나머지는 흐리게" : parentOf(p) ? "이 세부 프로젝트 것은 진하게, 나머지는 흐리게" : "이 프로젝트 것은 진하게, 나머지는 흐리게") +
-      '</span><button type="button" class="link-btn pd-add-ev">＋ 일정 추가</button></div><div class="pd-cal"></div>';
+      '</span><button type="button" class="link-btn pd-add-ev">＋ 할 일 추가</button></div><div class="pd-cal"></div>';
     calCard.querySelector(".pd-add-ev").onclick = () => {
-      const s = new Date(); s.setMinutes(0, 0, 0); s.setHours(s.getHours() + 1);
-      openEditor({ start: s, end: new Date(s.getTime() + 3600000), allDay: false, project: p.name });
+      const s = startOfDay(new Date());
+      openEditor({ start: s, end: addDays(s, 1), allDay: true, project: p.name, kind: "todo" });
     };
 
     const colL = document.createElement("div"); colL.className = "pd-col";
@@ -3518,23 +3574,14 @@
       eventOrder: "other,todoLast,start,title",
       events: async (info, ok, fail) => {
         try {
-          const cids = calendars.map((c) => c.id);
-          const list = cids.length ? await listEvents(cids, info.startStr, info.endStr) : [];
-          // everything is on it, so a busy day shows; what belongs to this project stands out, the rest is faded
-          const evs = list.map((e) => {
-            const f = toFc(e), mine = names.includes(e.project);
-            f.classNames = [...(f.classNames || []), mine ? "pc-mine" : "pc-other"];
-            f.extendedProps = { ...(f.extendedProps || {}), other: mine ? 0 : 1 };
-            return f;
-          });
-          // to-dos with a due date, drawn as small checkbox items
+          // to-dos only (no calendar events): every dated to-do is on it; this project's stand out, the rest is faded
           const todos = local.todos.filter((t) => t.due).map((t) => {
             const mine = ids.has(t.projectId), owner = projById(t.projectId);
             return { id: "todo|" + t.id, title: (t.done ? "☑ " : "☐ ") + t.title, start: t.due, allDay: true, editable: false,
               classNames: ["todo-ev", t.done ? "done" : "", mine ? "pc-mine" : "pc-other"], backgroundColor: "transparent", borderColor: "transparent", textColor: "var(--text)",
               extendedProps: { todoId: t.id, todoLast: 1, other: mine ? 0 : 1, color: owner ? rootOf(owner).color : "var(--text-3)", owner: owner ? owner.name : "" } };
           });
-          ok([...evs, ...todos]);
+          ok(todos);
         } catch (e) { fail(e); }
       },
       datesSet: (info) => { projCalDate = info.view.currentStart; },
@@ -3544,7 +3591,7 @@
         if (e.extendedProps.todoId) { const t = local.todos.find((x) => x.id === e.extendedProps.todoId); if (t) openMemo("todo", t); return; }
         openEditor({ ...e.extendedProps, title: e.title, start: e.start, end: e.end || (e.allDay ? addDays(e.start, 1) : new Date(e.start.getTime() + 3600000)), allDay: e.allDay });
       },
-      dateClick: (info) => openEditor({ start: info.date, end: addDays(info.date, 1), allDay: true, project: p.name }),
+      dateClick: (info) => openEditor({ start: info.date, end: addDays(info.date, 1), allDay: true, project: p.name, kind: "todo" }),
       eventDidMount: (arg) => {
         const x = arg.event.extendedProps;
         if (x.todoId) { arg.el.style.setProperty("--c", x.color); arg.el.title = "할 일: " + arg.event.title.slice(2) + (x.other ? `\n📁 ${x.owner || "프로젝트 없음"}` : "") + "\n누르면 할 일 메모가 열려요"; return; }
