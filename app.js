@@ -1012,7 +1012,7 @@ async function renderDaySide() {
   let html = "";
   html += sec("종일 일정", allDay.length || "", `<ul class="ds-list ds-allday">${allDay.map((e, i) => `<li class="ds-ev" data-ad="${i}" style="--c:${colorOf(e)}"><span class="ds-bar"></span><span class="ds-t">${esc(e.title)}</span></li>`).join("") || '<li class="ds-empty">없어요 · 두 번 누르면 종일 일정 추가</li>'}</ul>`, "ds-ad-sec");
   if (todos.length || projDue.length) {
-    html += sec("할 일", todos.filter((x) => !x.classNames.includes("done")).length || "", `<ul class="ds-list">${todos.map((x, i) => `<li class="ds-todo${x.classNames.includes("done") ? " done" : ""}" data-td="${i}" draggable="true" style="--c:${x.extendedProps.color}"><button type="button" class="ds-check" title="완료 표시"></button><span class="ds-t">${esc(x.title)}</span>${x.extendedProps.project ? `<span class="ds-proj">${esc(x.extendedProps.project)}</span>` : ""}</li>`).join("")}${projDue.map((x, i) => `<li class="ds-todo proj" data-pd="${i}" style="--c:${x.extendedProps.color}"><span class="ds-t">${esc(x.title)}</span></li>`).join("")}</ul>`);
+    html += sec("할 일", todos.filter((x) => !x.classNames.includes("done")).length || "", `<ul class="ds-list">${todos.map((x, i) => `<li class="ds-todo${x.classNames.includes("done") ? " done" : ""}${x.classNames.includes("fail") ? " fail" : ""}" data-td="${i}" draggable="true" style="--c:${x.extendedProps.color}"><button type="button" class="ds-check" title="누를 때마다: 완료 ✓ → 실패 ✕ → 지우기"></button><span class="ds-t">${esc(x.title)}</span>${x.extendedProps.project ? `<span class="ds-proj">${esc(x.extendedProps.project)}</span>` : ""}</li>`).join("")}${projDue.map((x, i) => `<li class="ds-todo proj" data-pd="${i}" style="--c:${x.extendedProps.color}"><span class="ds-t">${esc(x.title)}</span></li>`).join("")}</ul>`);
   }
   if (logs.length) {
     html += sec("✓ 기록", logs.length, `<ul class="ds-list">${logs.map((x, i) => `<li class="ds-todo ds-log" data-lg="${i}" style="--c:${x.extendedProps.color}"><span class="ds-lmark">✓</span><span class="ds-t">${x.allDay === false ? `<b>${hm(x.start)}</b> ` : ""}${esc(x.title)}</span>${x.extendedProps.project ? `<span class="ds-proj">${esc(x.extendedProps.project)}</span>` : ""}</li>`).join("")}</ul>`);
@@ -1156,7 +1156,7 @@ function buildCalendar() {
         const w = document.createElement("div");
         w.className = "ti";
         // every row: [bar][13px slot: checkbox for a to-do, blank otherwise][time][title], so titles line up across kinds
-        w.innerHTML = (x.kind === "todo" ? '<span class="ti-check" title="완료 표시"></span>' : '<span class="ti-mark"></span>') + (arg.event.allDay ? "" : '<span class="ti-time"></span>') + '<span class="ti-title"></span>';
+        w.innerHTML = (x.kind === "todo" ? '<span class="ti-check" title="누를 때마다: 완료 ✓ → 실패 ✕ → 지우기"></span>' : '<span class="ti-mark"></span>') + (arg.event.allDay ? "" : '<span class="ti-time"></span>') + '<span class="ti-title"></span>';
         w.querySelector(".ti-title").textContent = arg.event.title;
         if (x.bundle) { const g = document.createElement("small"); g.className = "ti-bundle"; g.textContent = x.bundle; w.querySelector(".ti-title").appendChild(g); } // which bundle the to-do belongs to
         if (!arg.event.allDay) { w.querySelector(".ti-time").textContent = hm(arg.event.start); w.style.setProperty("--c", x.color); w.classList.add("ti-timed"); }

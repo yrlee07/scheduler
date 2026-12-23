@@ -4594,3 +4594,11 @@ html body .mc-bar .mc-q { flex: 1 1 140px !important; min-width: 120px !importan
 .sf-add { align-items: center; gap: 6px; }
 .sf-add .form-save { display: none; height: 32px; padding: 0 14px; box-shadow: none; }
 .sf-add:focus-within .form-save { display: inline-flex; align-items: center; }
+
+/* ✕ mark: a to-do that was finished but did not work out (t.fail) */
+.todo.fail .tcheck, .tcheck.on.fail, .todo-ev.fail .ti-check { background: var(--danger); border-color: var(--danger); }
+.todo.fail .tcheck::after, .tcheck.on.fail::after, .todo-ev.fail .ti-check::after { content: "✕"; width: auto; height: auto; border: 0; transform: none; color: #fff; font-size: 10px; font-weight: 900; line-height: 1; }
+.todo-ev.fail .ti-check::after { font-size: 8px; }
+.ds-todo.fail .ds-check { background: var(--danger); border-color: var(--danger); }
+.ds-todo.fail .ds-check::after { content: "✕"; }
+.pd-cal .todo-ev.fail .fc-event-title { color: var(--danger); }

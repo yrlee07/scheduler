@@ -532,9 +532,14 @@
   }
 
   /* ---------- to-dos ---------- */
+  // the mark goes round with each press: ☐ → ✓ done → ✕ didn't work out → ☐
+  // ✕ is still "finished" (done stays true, so progress, lists and repeats treat it the same); only the mark differs
+  const nextMark = (t) => (!t.done ? { done: true, fail: false } : !t.fail ? { fail: true } : { done: false, fail: false });
+  const markTitle = (t) => (!t.done ? "완료 (한 번 더 누르면 ✕ 실패)" : !t.fail ? "✕ 실패로 표시" : "표시 지우기");
   function setTodo(t, patch) {
     const wasDone = !!t.done;
     Object.assign(t, patch);
+    if ("done" in patch && !t.done) t.fail = false;
     if ("done" in patch && !t.done && wasDone && t.repDay) {
       local.todos = local.todos.filter((x) => x !== t);
       persist("todos"); renderProjectsPage(); renderSide(); refreshMemo(); calRefetchSoon();
@@ -550,7 +555,7 @@
     renderSide();
     refreshMemo();
     // the calendar may be on screen beside the list (메모 panel, day side…): draw the check and a repeat's next day there too
-    if ("done" in patch || "due" in patch || "repeat" in patch) calRefetchSoon();
+    if ("done" in patch || "fail" in patch || "due" in patch || "repeat" in patch) calRefetchSoon();
   }
   let calRefetchT = 0;
   function calRefetchSoon() {
@@ -825,7 +830,7 @@
     const head = kind === "todo" ? "📝 할 일 메모" : kind === "log" ? "📝 기록 메모" : "📁 프로젝트 메모";
     const owner = kind === "proj" ? item : projById(item.projectId);
     d.innerHTML = `<div class="md-head"><span class="md-kind">${head}</span><span class="spacer"></span>${tab === "memo" ? "" : '<button type="button" class="link-btn md-to-tab" title="메모 모아보기 탭에서 보기">📄 메모 모아보기에서 보기 ›</button>'}<button type="button" class="icon-btn md-close" title="닫기 (Esc)">✕</button></div>
-      ${kind === "proj" ? `<div class="md-title-line"><span class="chip" style="--c:${item.color}"></span></div>` : `<div class="md-row">${kind === "todo" ? `<button type="button" class="tcheck${item.done ? " on" : ""}" title="${item.done ? "완료 취소" : "완료"}"></button>` : '<span class="lmark">✓</span>'}<input class="md-title" maxlength="200"></div>
+      ${kind === "proj" ? `<div class="md-title-line"><span class="chip" style="--c:${item.color}"></span></div>` : `<div class="md-row">${kind === "todo" ? `<button type="button" class="tcheck${item.done ? " on" : ""}${item.fail ? " fail" : ""}" title="${markTitle(item)}"></button>` : '<span class="lmark">✓</span>'}<input class="md-title" maxlength="200"></div>
       <div class="md-meta"></div>`}
       <textarea class="input md-memo" placeholder="${kind === "proj" ? "목표, 진행 상황, 참고 링크 등" : kind === "log" ? "어떻게 했는지, 결과, 참고 링크 등" : "이 할 일의 조건, 결과, 참고 링크 등"}"></textarea>
       <div class="md-foot"><span class="spacer"></span><button type="button" class="btn-primary small md-save" title="저장 (Ctrl+Enter)">저장</button></div>`;
@@ -868,7 +873,7 @@
       const meta = d.querySelector(".md-meta");
       if (owner) { const c = document.createElement("span"); c.className = "chip"; c.style.setProperty("--c", owner.color); c.textContent = owner.name; meta.appendChild(c); }
       if (kind === "todo") {
-        d.querySelector(".tcheck").onclick = () => setTodo(item, { done: !item.done });
+        d.querySelector(".tcheck").onclick = () => setTodo(item, nextMark(item));
         meta.appendChild(catSelect(item.category, (v) => { item.category = v || null; persist("todos"); renderProjectsPage(); }, "tag"));
         meta.appendChild(dueChip(item.due, item.done, (v, tm, te) => setTodo(item, { due: v, time: tm || null, endTime: te || null }), "마감일", { time: item.time, end: item.endTime }));
       } else meta.appendChild(dueChip(item.date, true, (v, tm) => setLog(item, { date: v || todayStr(), time: tm || null, endTime: null }), "날짜", { time: item.time, hideTime: true, noEnd: true }));
@@ -1396,10 +1401,10 @@
   const openTodoMemo = (t) => openMemo("todo", t);
   function todoRow(t, showProject, inB) {
     const li = document.createElement("li");
-    li.className = "todo" + (t.done ? " done" : "") + (selTodo === t.id ? " sel" : "");
+    li.className = "todo" + (t.done ? " done" : "") + (t.done && t.fail ? " fail" : "") + (selTodo === t.id ? " sel" : "");
     li.dataset.id = t.id;
     const p = projById(t.projectId);
-    li.innerHTML = `<button type="button" class="tcheck" title="${t.done ? "완료 취소" : "완료"}"></button><input class="ttitle" maxlength="200">`;
+    li.innerHTML = `<button type="button" class="tcheck" title="${markTitle(t)}"></button><input class="ttitle" maxlength="200">`;
     li.querySelector(".ttitle").value = t.title;
     if (t.category || cats().some((c) => !c.deleted)) li.insertBefore(catSelect(t.category, (v) => { t.category = v || null; persist("todos"); }, "tag"), li.querySelector(".ttitle"));
     // fixed-width columns on the right: [project] [due] [memo] — an empty slot keeps the others in line
@@ -1467,7 +1472,7 @@
       toast("할 일을 삭제했어요");
     };
     li.appendChild(del);
-    li.querySelector(".tcheck").onclick = () => setTodo(t, { done: !t.done });
+    li.querySelector(".tcheck").onclick = () => setTodo(t, nextMark(t));
     const ti = li.querySelector(".ttitle");
     ti.onkeydown = (e) => { if (e.key === "Enter") ti.blur(); if (e.key === "Escape") { ti.value = t.title; ti.blur(); } };
     ti.onchange = () => { const v = ti.value.trim(); if (v) { t.title = v; persist("todos"); } else ti.value = t.title; };
@@ -2000,7 +2005,7 @@
       if (x.kind === "proj") return projLi(x.item);
       const it = x.item, p = projById(it.projectId);
       const li = document.createElement("li");
-      li.className = "mc-item" + (x.kind === "todo" && it.done ? " done" : "") + (memoOpen && memoOpen.item === it ? " sel" : "");
+      li.className = "mc-item" + (x.kind === "todo" && it.done ? " done" : "") + (x.kind === "todo" && it.done && it.fail ? " fail" : "") + (memoOpen && memoOpen.item === it ? " sel" : "");
       const d = x.date ? parseDay(x.date) : null;
       if (x.date) li.dataset.date = x.date;
       li.innerHTML = `<div class="mc-top"><span class="mc-k">${x.kind === "log" ? "✔️" : it.done ? "●" : "○"}</span><span class="mc-t"></span>${p && byOf() !== "proj" ? `<span class="chip" style="--c:${rootOf(p).color}"></span>` : ""}<span class="mc-d">${d ? `${d.getMonth() + 1}/${d.getDate()} (${DOW[d.getDay()]})${x.time ? " " + x.time : ""}` : ""}</span></div><div class="mc-pv"></div>`;
@@ -3577,8 +3582,8 @@
           // to-dos only (no calendar events): every dated to-do is on it; this project's stand out, the rest is faded
           const todos = local.todos.filter((t) => t.due).map((t) => {
             const mine = ids.has(t.projectId), owner = projById(t.projectId);
-            return { id: "todo|" + t.id, title: (t.done ? "☑ " : "☐ ") + t.title, start: t.due, allDay: true, editable: false,
-              classNames: ["todo-ev", t.done ? "done" : "", mine ? "pc-mine" : "pc-other"], backgroundColor: "transparent", borderColor: "transparent", textColor: "var(--text)",
+            return { id: "todo|" + t.id, title: (t.done ? (t.fail ? "☒ " : "☑ ") : "☐ ") + t.title, start: t.due, allDay: true, editable: false,
+              classNames: ["todo-ev", t.done ? "done" : "", t.done && t.fail ? "fail" : "", mine ? "pc-mine" : "pc-other"], backgroundColor: "transparent", borderColor: "transparent", textColor: "var(--text)",
               extendedProps: { todoId: t.id, todoLast: 1, other: mine ? 0 : 1, color: owner ? rootOf(owner).color : "var(--text-3)", owner: owner ? owner.name : "" } };
           });
           ok(todos);
@@ -4945,7 +4950,7 @@
       const p = projById(t.projectId), r = todoRange(t);
       // a to-do with a time sits in its time slot (dragged and stretched like an event); otherwise on the all-day row
       const when = r ? { allDay: false, start: r.start, end: r.end, durationEditable: true } : { start: t.due };
-      out.push({ ...base, ...when, id: "todo|" + t.id, title: t.title, classNames: ["todo-ev", t.done ? "done" : "open"].concat(r ? ["timed"] : [], t.repeat ? ["rep"] : []),
+      out.push({ ...base, ...when, id: "todo|" + t.id, title: t.title, classNames: ["todo-ev", t.done ? "done" : "open"].concat(t.done && t.fail ? ["fail"] : [], r ? ["timed"] : [], t.repeat ? ["rep"] : []),
         extendedProps: { kind: "todo", refId: t.id, color: p ? rootOf(p).color : "var(--text-3)", project: p ? p.name : "", time: t.time || "", bundle: (bundleById(t.groupId) || {}).name || "" } });
     });
     // 반복 할 일: the days still to come show faded, like a repeating event's (each becomes a real to-do when the one before is checked)
@@ -4992,7 +4997,7 @@
       if (!t) return;
       if (x.ghost && action === "toggle" && x.day) return checkRepeatDay(t, x.day);
       if (x.ghost) action = "open"; // a day still to come: it opens the repeating to-do it comes from
-      if (action === "toggle") return setTodo(t, { done: !t.done });
+      if (action === "toggle") return setTodo(t, nextMark(t));
       if (action === "move") {
         const patch = { due: date };
         if (at) {
